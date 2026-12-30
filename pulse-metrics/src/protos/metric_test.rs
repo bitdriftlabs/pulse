@@ -132,7 +132,7 @@ fn metrics_roundtrip_write_request(input: Vec<ArbitraryParsedMetric>) -> anyhow:
       ..Default::default()
     },
   );
-  assert!(errors.is_empty());
+  assert_eq!(errors, []);
   if input.len() != output.len() {
     bail!("mismatched lengths: input {input:?}, output: {output:?}");
   }
@@ -214,7 +214,7 @@ fn metrics_from_write_request() {
         ..Default::default()
       },
     );
-    assert!(errors.is_empty());
+    assert_eq!(errors, []);
     let expected_metric_id = MetricId::new(
       "metric_name".into(),
       expected_metric_type,
@@ -227,12 +227,7 @@ fn metrics_from_write_request() {
       metrics,
       vec![
         Metric::new(expected_metric_id.clone(), None, 1, MetricValue::Simple(5.)),
-        Metric::new(
-          expected_metric_id.clone(),
-          Some(0.5),
-          2,
-          MetricValue::Simple(10.)
-        )
+        Metric::new(expected_metric_id, Some(0.5), 2, MetricValue::Simple(10.))
       ]
     );
   }
@@ -249,7 +244,7 @@ fn metrics_to_write_request_metadata_only(input: ArbitraryParsedMetric) {
     &ChangedTypeTracker::new_for_test(),
   );
   assert_eq!(write_request.timeseries.len(), 1);
-  assert!(write_request.timeseries[0].samples.is_empty());
+  assert_eq!(write_request.timeseries[0].samples, []);
 }
 
 fn make_parsed_metric(downstream_id: DownstreamId) -> ParsedMetric {

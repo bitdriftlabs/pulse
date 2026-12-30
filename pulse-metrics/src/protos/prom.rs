@@ -1132,7 +1132,7 @@ fn timeseries_for_simple_metric(
     // TODO(mattklein123): Should we make writing bulk timers vs. converting configurable?
     if Some(MetricType::BulkTimer) == mtype {
       let values = value.into_bulk_timer();
-      debug_assert!(!values.is_empty());
+      debug_assert_ne!(values.len(), 0);
       WriteSampleValue::Bulk(values)
     } else {
       WriteSampleValue::Simple(value.to_simple())

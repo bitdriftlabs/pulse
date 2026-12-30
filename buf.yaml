@@ -4,7 +4,7 @@ modules:
   - path: pulse-protobuf/proto/
 lint:
   use:
-    - DEFAULT
+    - STANDARD
   except:
     - ENUM_VALUE_PREFIX
     - ENUM_ZERO_VALUE_SUFFIX

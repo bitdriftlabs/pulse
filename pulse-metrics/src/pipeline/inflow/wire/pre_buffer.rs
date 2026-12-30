@@ -150,7 +150,7 @@ impl PreBuffer {
           let (reservoir, count) = timer.drain();
           let sample_rate = reservoir.len().lossy_to_f64() / count;
           let mut metric_id = id.to_metric_id();
-          debug_assert!(!reservoir.is_empty());
+          debug_assert_ne!(reservoir.len(), 0);
 
           // Always use bulk timers for simplicity even if there is a single sample. This keeps
           // the metric cache consistent. We could make this configurable at some point if anyone

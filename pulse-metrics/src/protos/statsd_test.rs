@@ -283,7 +283,7 @@ fn test_parse_tag_complex_name() {
 fn test_parse_tag_none() {
   let tag_v: bytes::Bytes = "".into();
   let r = parse_tags(tag_v).unwrap();
-  assert!(r.is_empty());
+  assert_eq!(r, []);
 }
 
 #[test]

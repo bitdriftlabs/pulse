@@ -11,7 +11,7 @@ use super::*;
 use crate::clients::http::{HttpRemoteWriteError, MockHttpRemoteWriteClient};
 use crate::pipeline::outflow::prom::make_prom_batch_router;
 use crate::protos::metric::DownstreamId;
-use crate::test::{TestDownstreamIdProvider, make_carbon_wire_protocol};
+use crate::test::{TestDownstreamIdProvider, ZeroBackoff, make_carbon_wire_protocol};
 use bd_proto::protos::prometheus::prompb::remote::WriteRequest;
 use bd_server_stats::stats::Collector;
 use bd_shutdown::ComponentShutdownTrigger;
@@ -30,6 +30,7 @@ use tokio::time::timeout;
 
 async fn setup_test(
   client: MockHttpRemoteWriteClient,
+  backoff: BackoffFactory,
 ) -> (Arc<HttpRemoteWriteOutflow>, ComponentShutdownTrigger) {
   let config = PromRemoteWriteClientConfig {
     max_in_flight: Some(1),
@@ -60,7 +61,11 @@ async fn setup_test(
     "test".to_string(),
     outflow_stats,
     Arc::new(client),
-    Arc::new(|| Box::new(backoff::backoff::Zero {})),
+    backoff,
+    config
+      .request_timeout
+      .unwrap_duration_or(DEFAULT_REQUEST_TIMEOUT)
+      .unsigned_abs(),
     shutdown_trigger.make_shutdown(),
     Arc::new(|_| "test request".to_string()),
   )
@@ -116,7 +121,7 @@ fn expect_send_write_request(
         &ParseConfig::default(),
         &TestDownstreamIdProvider {},
       );
-      assert!(errors.is_empty());
+      assert_eq!(errors, []);
       log::debug!("got {} metric(s)", metrics.len());
       assert_eq!(metrics.len(), n_expected_samples);
       call_count_tx.try_send(()).unwrap();
@@ -151,7 +156,8 @@ async fn prom_remote_write_outflow_success() {
   // 2nd two batches will have 5 metrics each (LIFO)
   expect_send_write_request(&mut mock_client, call_count_tx.clone(), 5, 2, || Ok(()));
 
-  let (prom_outflow, shutdown_trigger) = setup_test(mock_client).await;
+  let (prom_outflow, shutdown_trigger) =
+    setup_test(mock_client, Arc::new(|| Box::new(ZeroBackoff))).await;
 
   prom_outflow.recv_samples(samples).await;
 
@@ -188,7 +194,8 @@ async fn prom_remote_write_outflow_retries() {
   // And then finally succeed.
   expect_send_write_request(&mut mock_client, call_count_tx.clone(), 5, 1, || Ok(()));
 
-  let (prom_outflow, shutdown_trigger) = setup_test(mock_client).await;
+  let (prom_outflow, shutdown_trigger) =
+    setup_test(mock_client, Arc::new(|| Box::new(ZeroBackoff))).await;
 
   prom_outflow.recv_samples(samples).await;
 
@@ -215,7 +222,8 @@ async fn prom_remote_write_outflow_abort_retries() {
       ))
     });
 
-  let (prom_outflow, shutdown_trigger) = setup_test(mock_client).await;
+  let (prom_outflow, shutdown_trigger) =
+    setup_test(mock_client, Arc::new(|| Box::new(ZeroBackoff))).await;
 
   prom_outflow.recv_samples(samples).await;
 
@@ -224,4 +232,40 @@ async fn prom_remote_write_outflow_abort_retries() {
   timeout(250.std_milliseconds(), shutdown_trigger.shutdown())
     .await
     .unwrap();
+}
+
+#[tokio::test(start_paused = true)]
+async fn prom_remote_write_outflow_does_not_schedule_retry_past_deadline() {
+  let (call_count_tx, mut call_count_rx) = mpsc::channel(1);
+  let mut mock_client = MockHttpRemoteWriteClient::new();
+  expect_send_write_request(&mut mock_client, call_count_tx, 5, 1, || {
+    Err(HttpRemoteWriteError::Response(
+      StatusCode::SERVICE_UNAVAILABLE,
+      String::new(),
+      HeaderMap::new(),
+    ))
+  });
+
+  let backoff: BackoffFactory = Arc::new(|| {
+    Box::new(
+      ExponentialBackoffBuilder::<SystemClock, _>::new_infinite()
+        .with_initial_interval(20.seconds())
+        .with_randomization_factor(0.0)
+        .build(),
+    )
+  });
+  let (outflow, shutdown_trigger) = setup_test(mock_client, backoff).await;
+  outflow.recv_samples(generate_samples(5)).await;
+  wait_for(&mut call_count_rx, 1).await;
+
+  // The retry delay exceeds the 10s timeout, so the request should end without sleeping.
+  let permit = timeout(1.std_seconds(), outflow.semaphore.acquire())
+    .await
+    .unwrap()
+    .unwrap();
+  assert_eq!(outflow.stats.requests_fail.get(), 1);
+  assert_eq!(outflow.stats.requests_retry.get(), 0);
+  drop(permit);
+  drop(outflow);
+  shutdown_trigger.shutdown().await;
 }

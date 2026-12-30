@@ -43,7 +43,7 @@ impl ReservoirTimerAggregation {
     let (reservoir, count) = self.reservoir.drain();
     let sample_rate = reservoir.len().lossy_to_f64() / count;
     if self.emit_as_bulk {
-      debug_assert!(!reservoir.is_empty());
+      debug_assert_ne!(reservoir.len(), 0);
       vec![make_metric(
         metric_id.name().clone(),
         metric_id.tags().to_vec(),

@@ -26,7 +26,7 @@ pub fn make_tls_connector(connect_timeout: Duration) -> HttpsConnector<HttpConne
   // to HTTP/1 it's clear the issue was remote connection idle timeouts which are fixed with
   // retries. Consider turning HTTP/2 back on.
   HttpsConnectorBuilder::new()
-    .with_native_roots()
+    .with_provider_and_native_roots(bd_tls::crypto_provider().unwrap())
     .unwrap()
     .https_or_http()
     .enable_http1()

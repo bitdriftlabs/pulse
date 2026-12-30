@@ -80,8 +80,7 @@ async fn accept_unix_connections(
               handler_config.clone(),
               DownstreamId::UnixDomainSocket(peer_addr
                 .as_pathname()
-                .map(|p| p.display().to_string())
-                .unwrap_or_default().into()),
+                .map_or_default(|p| p.display().to_string()).into()),
               dispatcher.clone(),
               None,
               None,

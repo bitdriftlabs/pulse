@@ -10,6 +10,7 @@ use anyhow::anyhow;
 use protobuf::Chars;
 use pulse_protobuf::protos::pulse::config::bootstrap::v1::bootstrap::PipelineConfig;
 use std::fmt;
+use std::str::FromStr;
 use time::Duration;
 
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
@@ -70,6 +71,14 @@ impl TryFrom<&str> for PipelineRouteType {
   type Error = anyhow::Error;
 
   fn try_from(value: &str) -> Result<Self, Self::Error> {
+    value.parse()
+  }
+}
+
+impl FromStr for PipelineRouteType {
+  type Err = anyhow::Error;
+
+  fn from_str(value: &str) -> Result<Self, Self::Err> {
     match value {
       "outflow" => Ok(Self::Outflow),
       "processor" => Ok(Self::Processor),

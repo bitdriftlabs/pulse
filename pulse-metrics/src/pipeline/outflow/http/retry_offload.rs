@@ -125,7 +125,7 @@ struct AwsSqsOffloadQueue {
 impl AwsSqsOffloadQueue {
   async fn create(config: &AwsSqsRetryOffloadQueue) -> anyhow::Result<Arc<dyn OffloadQueue>> {
     // Turn off stale protection for long polls.
-    let sdk_config = aws_config::defaults(BehaviorVersion::v2026_01_12())
+    let sdk_config = aws_config::defaults(BehaviorVersion::latest())
       .stalled_stream_protection(StalledStreamProtectionConfig::disabled())
       .load()
       .await;

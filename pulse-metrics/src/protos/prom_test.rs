@@ -52,7 +52,7 @@ fn invalid_histogram_or_summary() {
     ..Default::default()
   };
   let (metrics, errors) = from_write_request(write_request, &ParseConfig::default());
-  assert!(metrics.is_empty());
+  assert_eq!(metrics, []);
   assert_eq!(1, errors.len());
   assert_matches!(
     &errors[0],
@@ -83,7 +83,7 @@ fn name_conversion() {
     &ChangedTypeTracker::new_for_test(),
   );
   let (metrics, errors) = from_write_request(write_request, &ParseConfig::default());
-  assert!(errors.is_empty());
+  assert_eq!(errors, []);
   assert_eq!(
     metrics,
     vec![
@@ -136,7 +136,7 @@ fn summary_round_trip() {
   };
 
   let (metrics, errors) = from_write_request(write_request, &ParseConfig::default());
-  assert!(errors.is_empty());
+  assert_eq!(errors, []);
   assert_eq!(
     metrics,
     vec![Metric::new(
@@ -184,7 +184,7 @@ fn summary_round_trip() {
   );
 
   let (metrics, errors) = from_write_request(write_request, &ParseConfig::default());
-  assert!(errors.is_empty());
+  assert_eq!(errors, []);
   assert_eq!(
     metrics,
     vec![Metric::new(
@@ -250,7 +250,7 @@ fn histogram_round_trip() {
   };
 
   let (metrics, errors) = from_write_request(write_request, &ParseConfig::default());
-  assert!(errors.is_empty());
+  assert_eq!(errors, []);
   assert_eq!(
     metrics,
     vec![Metric::new(
@@ -294,7 +294,7 @@ fn histogram_round_trip() {
   );
 
   let (metrics, errors) = from_write_request(write_request, &ParseConfig::default());
-  assert!(errors.is_empty());
+  assert_eq!(errors, []);
   assert_eq!(
     metrics,
     vec![Metric::new(
@@ -392,7 +392,7 @@ fn flatten_histogram_and_summary() {
       ..Default::default()
     },
   );
-  assert!(errors.is_empty());
+  assert_eq!(errors, []);
   assert_eq!(metrics.len(), 10);
 
   // Verify all metrics are simple and have no type.

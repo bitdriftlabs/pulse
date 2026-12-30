@@ -19,14 +19,14 @@ async fn test_services_call_failure() {
     .withf(|namespace| namespace == "default")
     .returning(|_| Err(anyhow::anyhow!("Service fetcher error")));
   let mut cache = ServiceCache::new(15.minutes(), Box::new(fetcher));
-  assert!(
+  assert_eq!(
     cache
       .find_services(&Pod {
         metadata: make_object_meta("pod1", btreemap!(), btreemap!()),
         ..Default::default()
       })
-      .await
-      .is_empty()
+      .await,
+    [],
   );
 }
 
@@ -39,33 +39,33 @@ async fn test_services_call_caching() {
     .times(2)
     .returning(|_| Ok(vec![]));
   let mut cache = ServiceCache::new(15.minutes(), Box::new(fetcher));
-  assert!(
+  assert_eq!(
     cache
       .find_services(&Pod {
         metadata: make_object_meta("pod1", btreemap!(), btreemap!()),
         ..Default::default()
       })
-      .await
-      .is_empty()
+      .await,
+    [],
   );
-  assert!(
+  assert_eq!(
     cache
       .find_services(&Pod {
         metadata: make_object_meta("pod1", btreemap!(), btreemap!()),
         ..Default::default()
       })
-      .await
-      .is_empty()
+      .await,
+    [],
   );
 
   tokio::time::sleep(15.std_minutes()).await;
-  assert!(
+  assert_eq!(
     cache
       .find_services(&Pod {
         metadata: make_object_meta("pod1", btreemap!(), btreemap!()),
         ..Default::default()
       })
-      .await
-      .is_empty()
+      .await,
+    [],
   );
 }

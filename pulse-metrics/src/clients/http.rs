@@ -106,7 +106,7 @@ impl HyperHttpRemoteWriteClient {
       },
       Auth_type::Aws(aws_auth_type) => match aws_auth_type.auth_type.expect("pgv") {
         aws_auth_config::Auth_type::Default(config) => {
-          let sdk_config = aws_config::load_defaults(BehaviorVersion::v2026_01_12()).await;
+          let sdk_config = aws_config::load_defaults(BehaviorVersion::latest()).await;
           let credentials_provider =
             sdk_config
               .credentials_provider()
@@ -189,7 +189,7 @@ impl HyperHttpRemoteWriteClient {
       request.headers_mut().insert(header.name(), value);
     }
 
-    debug_assert!(new_query.is_empty());
+    debug_assert_eq!(new_query.len(), 0, "expected header-only signing");
   }
 }
 

@@ -27,8 +27,7 @@ use crate::pipeline::outflow::{OutflowFactoryContext, OutflowStats, PipelineOutf
 use crate::pipeline::time::{RealTimeProvider, TimeProvider};
 use crate::protos::metric::ParsedMetric;
 use async_trait::async_trait;
-use backoff::ExponentialBackoffBuilder;
-use backoff::backoff::Backoff;
+use bd_backoff::{ExponentialBackoffBuilder, SystemClock};
 use bd_log_util::warn_every;
 use bd_otlp_metrics::{BackoffFactory, DeliveryEngine, DeliveryObserver};
 use bd_server_stats::stats::{AutoGauge, Scope};
@@ -48,7 +47,7 @@ use pulse_protobuf::protos::pulse::config::outflow::v1::outflow_common::{
 };
 use pulse_protobuf::protos::pulse::config::outflow::v1::queue_policy::QueuePolicy;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration as StdDuration, Instant};
 use time::ext::NumericalDuration;
 use tokio::sync::Semaphore;
 
@@ -143,6 +142,7 @@ pub struct HttpRemoteWriteOutflow {
   name: String,
   stats: HttpRemoteWriteOutflowStats,
   delivery: Arc<DeliveryEngine>,
+  delivery_timeout: StdDuration,
   batch_router: Arc<dyn BatchRouter>,
   offload_queue: Option<Arc<dyn OffloadQueue>>,
   semaphore: Arc<Semaphore>,
@@ -189,13 +189,8 @@ impl HttpRemoteWriteOutflow {
       context.name,
       context.stats,
       client,
-      Arc::new(move || {
-        Box::new(
-          ExponentialBackoffBuilder::new()
-            .with_max_elapsed_time(Some(request_timeout.unsigned_abs()))
-            .build(),
-        )
-      }),
+      Arc::new(|| Box::new(ExponentialBackoffBuilder::<SystemClock, _>::new_infinite().build())),
+      request_timeout.unsigned_abs(),
       context.shutdown_trigger_handle.make_shutdown(),
       request_deserializer,
     )
@@ -209,7 +204,8 @@ impl HttpRemoteWriteOutflow {
     name: String,
     stats: OutflowStats,
     client: Arc<dyn HttpRemoteWriteClient>,
-    backoff: Arc<dyn Fn() -> Box<dyn Backoff + Send> + Send + Sync>,
+    backoff: BackoffFactory,
+    delivery_timeout: StdDuration,
     shutdown: ComponentShutdown,
     request_deserializer: RequestDeserializer,
   ) -> anyhow::Result<Arc<Self>> {
@@ -232,15 +228,16 @@ impl HttpRemoteWriteOutflow {
 
     let stats = HttpRemoteWriteOutflowStats::new(stats);
     let delivery = Arc::new(DeliveryEngine::new(
-      client.clone(),
+      client,
       retry,
-      backoff as BackoffFactory,
+      backoff,
       Arc::new(stats.clone()),
     ));
     let outflow = Arc::new(Self {
       name,
       stats,
       delivery,
+      delivery_timeout,
       batch_router,
       offload_queue,
       semaphore,
@@ -300,10 +297,11 @@ impl HttpRemoteWriteOutflow {
         let time = self.stats.requests_time.start_timer();
         let res = self
           .delivery
-          .send(
+          .send_with_timeout(
             compressed_write_request.clone(),
             extra_headers.as_ref().map(std::convert::AsRef::as_ref),
             shutdown.component_status() == ComponentStatus::PendingShutdown,
+            self.delivery_timeout,
           )
           .await;
 

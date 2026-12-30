@@ -22,12 +22,13 @@ use anyhow::bail;
 use async_trait::async_trait;
 use axum::Router;
 use axum::http::Extensions;
-use backoff::ExponentialBackoffBuilder;
+use bd_backoff::{ExponentialBackoffBuilder, SystemClock};
 use bd_grpc::compression::Compression;
 use bd_grpc::service::ServiceMethod;
 use bd_grpc::stats::EndpointStats;
 use bd_grpc::{Handler, UnaryRouterBuilder};
 use bd_log_util::warn_every;
+use bd_otlp_metrics::RetryError;
 use bd_server_stats::stats::{AutoGauge, Scope};
 use bd_shutdown::{ComponentShutdown, ComponentShutdownTriggerHandle};
 use bd_time::ProtoDurationExt;
@@ -60,6 +61,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use time::Duration;
 use time::ext::NumericalDuration;
 use tokio::sync::Semaphore;
+use tokio::time::Instant;
 
 mod convert;
 mod health_check;
@@ -358,12 +360,11 @@ impl InternodeProcessor {
       let _timer = self.stats.internode_time.start_timer();
       let _active = AutoGauge::new(self.stats.internode_active.clone());
 
+      let deadline = Instant::now().checked_add(client.request_timeout.unsigned_abs());
       let result = self
         .retry
-        .retry_notify(
-          ExponentialBackoffBuilder::new()
-            .with_max_elapsed_time(Some(client.request_timeout.unsigned_abs()))
-            .build(),
+        .retry_notify_until(
+          &mut ExponentialBackoffBuilder::<SystemClock, _>::new_infinite().build(),
           || async {
             client
               .client
@@ -381,11 +382,15 @@ impl InternodeProcessor {
                 Compression::Snappy,
               )
               .await
-              .map_err(backoff::Error::transient)
+              .map_err(|err| RetryError::Transient {
+                err,
+                retry_after: None,
+              })
           },
           || {
             self.stats.internode_retry.inc();
           },
+          deadline,
         )
         .await;
 

@@ -25,8 +25,8 @@ use axum::extract::{Query, Request, State};
 use axum::http::StatusCode;
 use axum::response::Response;
 use axum::routing::{get, post};
-use backoff::ExponentialBackoffBuilder;
-use backoff::future::retry;
+use bd_backoff::future::retry_notify;
+use bd_backoff::{ExponentialBackoffBuilder, FiniteBackoff, SystemClock};
 use bd_log::SwapLogger;
 use bd_server_stats::stats::Collector;
 use bd_shutdown::ComponentShutdown;
@@ -49,7 +49,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::time::SystemTime;
 use time::Duration;
-use time::ext::NumericalStdDuration;
+use time::ext::NumericalDuration;
 
 //
 // Admin
@@ -280,34 +280,28 @@ impl MetaStatsSender for PromRemoteWriteMetaStatsSender {
     // output and the sending, similar to the outflow (so perhaps we should just use the outflow).
     let compressed_write_request: Bytes =
       compress_write_request(&stats_provider.prometheus_remote_write_output()).into();
-    retry(
-      // Arbitrary, set to 1 minute to match the flush interval.
-      ExponentialBackoffBuilder::new()
-        .with_max_elapsed_time(Some(1.std_minutes()))
-        .build(),
+    // Arbitrary, set to 1 minute to match the flush interval.
+    let mut backoff = ExponentialBackoffBuilder::<SystemClock, _>::new()
+      .with_max_elapsed_time(1.minutes())
+      .build();
+    retry_notify(
+      || backoff.next_backoff(),
       || async {
-        match self
+        self
           .client
           .send_write_request(compressed_write_request.clone(), None)
           .await
-        {
-          Ok(()) => Ok(()),
-          Err(e) => {
-            let translated_e = Error::other(format!(
-              "request (size={}) failed: {}",
-              compressed_write_request.len(),
-              e
-            ));
-            if should_retry(&e) {
-              Err(backoff::Error::transient(translated_e))
-            } else {
-              Err(backoff::Error::permanent(translated_e))
-            }
-          },
-        }
       },
+      should_retry,
+      |_, _| {},
     )
     .await
+    .map_err(|error| {
+      Error::other(format!(
+        "request (size={}) failed: {error}",
+        compressed_write_request.len()
+      ))
+    })
   }
 }
 
