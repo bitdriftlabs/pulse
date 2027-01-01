@@ -10,6 +10,7 @@ use super::{InflowFactoryContext, PipelineInflow};
 use crate::protos::metric::{
   CounterType,
   DownstreamIdProvider,
+  ExponentialHistogramData,
   HistogramBucket,
   HistogramData,
   Metric,
@@ -38,6 +39,7 @@ use bd_otlp_metrics::protos::metrics::{
   SummaryDataPoint,
 };
 use bd_otlp_metrics::protos::metrics_service::{
+  ExportMetricsPartialSuccess,
   ExportMetricsServiceRequest,
   ExportMetricsServiceResponse,
 };
@@ -280,6 +282,7 @@ fn metric_to_samples(
   downstream_id_provider: &dyn DownstreamIdProvider,
   resource_attributes: Option<&HashMap<Bytes, Bytes>>,
   scope_attributes: Option<&HashMap<Bytes, Bytes>>,
+  rejected_native_points: &mut i64,
 ) -> Option<()> {
   match metric.data? {
     Data::Gauge(gauge) => {
@@ -347,12 +350,57 @@ fn metric_to_samples(
         }
       }
     },
-    Data::ExponentialHistogram(_exponential_histogram) => {
-      warn_every!(
-        1.minutes(),
-        "{}",
-        "OTLP exponential histogram not supported yet"
-      );
+    Data::ExponentialHistogram(histogram) => {
+      let temporality = match histogram.aggregation_temporality.enum_value() {
+        Ok(AggregationTemporality::AGGREGATION_TEMPORALITY_CUMULATIVE) => CounterType::Absolute,
+        Ok(AggregationTemporality::AGGREGATION_TEMPORALITY_DELTA) => CounterType::Delta,
+        _ => {
+          *rejected_native_points += i64::try_from(histogram.data_points.len()).unwrap();
+          warn_every!(
+            1.minutes(),
+            "invalid OTLP exponential histogram temporality"
+          );
+          return None;
+        },
+      };
+      for mut point in histogram.data_points {
+        let tags = final_kv_merge(
+          resource_attributes,
+          scope_attributes,
+          std::mem::take(&mut point.attributes),
+        );
+        let id = MetricId::new(
+          metric.name.clone().into_bytes(),
+          Some(MetricType::ExponentialHistogram),
+          tags,
+          false,
+        );
+        match id.and_then(|id| {
+          ExponentialHistogramData::from_otlp(point, temporality).map(|data| (id, data))
+        }) {
+          Ok((id, data)) => {
+            let downstream_id = downstream_id_provider.downstream_id(&id);
+            samples.push(ParsedMetric::new(
+              Metric::new(
+                id,
+                None,
+                data.time_unix_nano / 1_000_000_000,
+                MetricValue::ExponentialHistogram(Box::new(data)),
+              ),
+              MetricSource::Otlp,
+              received_at,
+              downstream_id,
+            ));
+          },
+          Err(error) => {
+            *rejected_native_points += 1;
+            warn_every!(
+              1.minutes(),
+              "invalid OTLP exponential histogram point: {error}"
+            );
+          },
+        }
+      }
     },
     Data::Summary(summary) => {
       for dp in summary.data_points {
@@ -384,6 +432,22 @@ pub fn metrics_request_to_samples(
   downstream_id_provider: &dyn DownstreamIdProvider,
   parse_config: &ParseConfig,
 ) -> Vec<ParsedMetric> {
+  convert_metrics_request(
+    metrics_request,
+    received_at,
+    downstream_id_provider,
+    parse_config,
+  )
+  .0
+}
+
+fn convert_metrics_request(
+  metrics_request: ExportMetricsServiceRequest,
+  received_at: Instant,
+  downstream_id_provider: &dyn DownstreamIdProvider,
+  parse_config: &ParseConfig,
+) -> (Vec<ParsedMetric>, i64) {
+  let mut rejected_native_points = 0;
   let mut samples = Vec::new();
 
   for resource_metrics in metrics_request.resource_metrics {
@@ -412,12 +476,13 @@ pub fn metrics_request_to_samples(
           downstream_id_provider,
           resource_attributes.as_ref(),
           scope_attributes.as_ref(),
+          &mut rejected_native_points,
         );
       }
     }
   }
 
-  samples
+  (samples, rejected_native_points)
 }
 
 pub fn decode_otlp_request(
@@ -466,24 +531,31 @@ fn otlp_request_to_response(
     },
   };
   log::trace!("ExportMetricsServiceRequest received: {metrics_request}");
-  let samples = metrics_request_to_samples(
+  let (samples, rejected_native_points) = convert_metrics_request(
     metrics_request,
     received_at,
     downstream_id_provider,
     parse_config,
   );
 
+  // A partial success is still HTTP 200. Valid neighbors were accepted and must not be retried.
+  // https://opentelemetry.io/docs/specs/otlp/#partial-success
+  let response = ExportMetricsServiceResponse {
+    partial_success: (rejected_native_points != 0)
+      .then(|| ExportMetricsPartialSuccess {
+        rejected_data_points: rejected_native_points,
+        error_message: "Invalid or unsupported OTLP exponential histogram points".into(),
+        ..Default::default()
+      })
+      .into(),
+    ..Default::default()
+  };
   (
     samples,
     Response::builder()
       .status(StatusCode::OK)
       .header("Content-Type", "application/x-protobuf")
-      .body(
-        ExportMetricsServiceResponse::new()
-          .write_to_bytes()
-          .unwrap()
-          .into(),
-      )
+      .body(response.write_to_bytes().unwrap().into())
       .unwrap(),
   )
 }

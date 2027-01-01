@@ -203,6 +203,8 @@ impl MutateProcessor {
             .chain(count_metric),
         ))
       },
+      // The classic flattening contract assumes fixed upper bounds. Keep native histograms
+      // intact even when a mutation requests classic histogram flattening.
       _ => Either::Right(Either::Right(once(sample))),
     }
   }

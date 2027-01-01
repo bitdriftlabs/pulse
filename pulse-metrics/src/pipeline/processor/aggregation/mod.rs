@@ -933,6 +933,7 @@ impl LockedPerMetricAggregationState {
         sample.metric().value.to_simple(),
         sample.metric().sample_rate,
       )?,
+      Some(MetricType::ExponentialHistogram) => return Err(AggregationError::UnsupportedType),
       Some(MetricType::Summary) => {
         let aggregation = aggregation_to_fill
           .get_or_insert_with(|| AggregationType::Summary(SummaryAggregation::default()));

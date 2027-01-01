@@ -30,6 +30,37 @@ message Summary {
   double sample_sum = 3;
 }
 
+// Sparse bucket indices use OTLP's lower-bound convention on both sides of zero.
+message ExponentialHistogram {
+  message Bucket {
+    sint32 index = 1;
+    uint64 count = 2;
+  }
+
+  enum ResetHint {
+    RESET_HINT_UNKNOWN = 0;
+    RESET_HINT_YES = 1;
+    RESET_HINT_NO = 2;
+  }
+
+  sint32 scale = 1;
+  repeated Bucket positive = 2;
+  repeated Bucket negative = 3;
+  uint64 count = 4;
+  uint64 zero_count = 5;
+  double zero_threshold = 6;
+  optional double sum = 7;
+  optional double min = 8;
+  optional double max = 9;
+  uint64 time_unix_nano = 10;
+  optional uint64 start_time_unix_nano = 11;
+  bool delta = 12;
+  bool stale = 13;
+  ResetHint reset_hint = 14;
+  // Serialized OTLP Exemplar messages. Internode transport preserves them without remapping.
+  repeated bytes exemplars = 15;
+}
+
 message DownstreamId {
   oneof id_type {
     bool local_origin = 1;
@@ -53,6 +84,7 @@ message Metric {
     Histogram histogram = 5;
     Summary summary = 6;
     BulkTimer bulk_timer = 10;
+    ExponentialHistogram exponential_histogram = 11;
   }
   MetricSource metric_source = 7;
   uint64 received_at = 8;
@@ -95,4 +127,5 @@ enum MetricType {
   METRIC_TYPE_HISTOGRAM = 8;
   METRIC_TYPE_SUMMARY = 9;
   METRIC_TYPE_BULK_TIMER = 10;
+  METRIC_TYPE_EXPONENTIAL_HISTOGRAM = 11;
 }

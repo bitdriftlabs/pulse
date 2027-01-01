@@ -8,9 +8,13 @@
 use crate::test::integration::{FakeHttpUpstream, Helper, HelperBindResolver, OtlpClient};
 use bd_otlp_metrics::protos::common::any_value::Value;
 use bd_otlp_metrics::protos::common::{AnyValue, InstrumentationScope, KeyValue};
+use bd_otlp_metrics::protos::metrics::exponential_histogram_data_point::Buckets;
 use bd_otlp_metrics::protos::metrics::metric::Data;
 use bd_otlp_metrics::protos::metrics::{
   AggregationTemporality,
+  ExponentialHistogram,
+  ExponentialHistogramDataPoint,
+  Gauge,
   Metric,
   NumberDataPoint,
   ResourceMetrics,
@@ -23,6 +27,7 @@ use bd_otlp_metrics::protos::resource::Resource;
 use pretty_assertions::assert_eq;
 use protobuf::Message;
 use pulse_metrics::clients::http::HttpRemoteWriteClient;
+use pulse_metrics::pipeline::inflow::otlp::decode_otlp_request;
 use pulse_metrics::protos::metric::{
   DownstreamId,
   HistogramBucket,
@@ -209,5 +214,154 @@ async fn otlp() {
     upstream.wait_for_metrics().await.1
   );
 
+  helper.shutdown().await;
+}
+
+#[tokio::test]
+async fn otlp_native_histograms_keep_temporality_and_optional_fields() {
+  let resolver = HelperBindResolver::new(&["fake_upstream", "inflow:otlp"], &[]).await;
+  let mut upstream = FakeHttpUpstream::new("fake_upstream", resolver.clone(), |headers, body| {
+    let decoded = decode_otlp_request(headers, body).unwrap();
+    let scopes = &decoded.resource_metrics[0].scope_metrics;
+    assert_eq!(
+      scopes
+        .iter()
+        .map(|scope| scope.scope.name.as_str())
+        .collect::<Vec<_>>(),
+      [
+        "",
+        "pulse.exponential.cumulative",
+        "pulse.exponential.delta"
+      ],
+      "native identities must not depend on other samples in the batch"
+    );
+    let mut histograms = scopes
+      .iter()
+      .flat_map(|scope| &scope.metrics)
+      .filter_map(|metric| {
+        if let Some(Data::ExponentialHistogram(histogram)) = &metric.data {
+          Some(histogram)
+        } else {
+          None
+        }
+      })
+      .collect::<Vec<_>>();
+    histograms.sort_by_key(|histogram| histogram.aggregation_temporality.value());
+    assert_eq!(histograms.len(), 2);
+    let delta = histograms[0];
+    let cumulative = histograms[1];
+    assert_eq!(
+      delta.aggregation_temporality,
+      AggregationTemporality::AGGREGATION_TEMPORALITY_DELTA.into()
+    );
+    assert_eq!(
+      cumulative.aggregation_temporality,
+      AggregationTemporality::AGGREGATION_TEMPORALITY_CUMULATIVE.into()
+    );
+    assert_eq!(
+      delta.data_points.len(),
+      1,
+      "malformed neighbor was dropped, not the whole family"
+    );
+    let point = &delta.data_points[0];
+    assert_eq!(point.start_time_unix_nano, 1_001_000_000);
+    assert_eq!(point.time_unix_nano, 1_901_234_567);
+    assert_eq!(point.negative.offset, -3);
+    assert_eq!(point.negative.bucket_counts, [2, 0, 3]);
+    assert_eq!(point.count, 5);
+    assert_eq!(point.sum, None);
+    assert_eq!(point.min, Some(-1.0));
+    assert_eq!(point.max, Some(-0.5));
+    assert_eq!(point.attributes, [make_kv("source", "example")]);
+    assert_eq!(cumulative.data_points[0].time_unix_nano, 1_950_000_005);
+    assert!(
+      scopes
+        .iter()
+        .flat_map(|scope| &scope.metrics)
+        .any(|metric| matches!(metric.data, Some(Data::Gauge(_))))
+    );
+    vec![]
+  })
+  .await;
+  let helper = Helper::new(
+    &fmt!(
+      OTLP_INFLOW,
+      fake_upstream = resolver.local_tcp_addr("fake_upstream")
+    ),
+    resolver.clone(),
+  )
+  .await;
+  let client = OtlpClient::new(resolver.local_tcp_addr("inflow:otlp")).await;
+  let sample = ExponentialHistogramDataPoint {
+    attributes: vec![make_kv("source", "example")],
+    start_time_unix_nano: 1_001_000_000,
+    time_unix_nano: 1_901_234_567,
+    count: 5,
+    scale: 2,
+    min: Some(-1.0),
+    max: Some(-0.5),
+    negative: Some(Buckets {
+      offset: -3,
+      bucket_counts: vec![2, 0, 3],
+      ..Default::default()
+    })
+    .into(),
+    ..Default::default()
+  };
+  let native = |temporality: AggregationTemporality, data_points| Metric {
+    name: "latency".into(),
+    data: Some(Data::ExponentialHistogram(ExponentialHistogram {
+      aggregation_temporality: temporality.into(),
+      data_points,
+      ..Default::default()
+    })),
+    ..Default::default()
+  };
+  let request = ExportMetricsServiceRequest {
+    resource_metrics: vec![ResourceMetrics {
+      scope_metrics: vec![ScopeMetrics {
+        metrics: vec![
+          native(
+            AggregationTemporality::AGGREGATION_TEMPORALITY_DELTA,
+            vec![
+              ExponentialHistogramDataPoint {
+                count: 7,
+                ..sample.clone()
+              },
+              sample.clone(),
+            ],
+          ),
+          native(
+            AggregationTemporality::AGGREGATION_TEMPORALITY_CUMULATIVE,
+            vec![ExponentialHistogramDataPoint {
+              time_unix_nano: 1_950_000_005,
+              ..sample
+            }],
+          ),
+          Metric {
+            name: "legacy".into(),
+            data: Some(Data::Gauge(Gauge {
+              data_points: vec![NumberDataPoint {
+                time_unix_nano: 1_000_000_000,
+                value: Some(number_data_point::Value::AsDouble(1.0)),
+                ..Default::default()
+              }],
+              ..Default::default()
+            })),
+            ..Default::default()
+          },
+        ],
+        ..Default::default()
+      }],
+      ..Default::default()
+    }],
+    ..Default::default()
+  };
+  client
+    .client
+    .send_write_request(request.write_to_bytes().unwrap().into(), None)
+    .await
+    .unwrap();
+  upstream.wait_for_metrics().await;
   helper.shutdown().await;
 }

@@ -16,6 +16,31 @@ import "validate/validate.proto";
 
 // Configuration for a Prometheus remote write outflow/client.
 message PromRemoteWriteClientConfig {
+  // Optional limits on each outgoing Prometheus native histogram. These do not affect classic
+  // histograms, other outflows, or the ingest model. For Amazon Managed Service for Prometheus
+  // (AMP), set max_populated_buckets: 200 and max_encoded_sample_bytes: 2048 explicitly. Set a
+  // lower bucket budget to reduce metered ingestion, or lower max_schema to trade resolution
+  // for fewer buckets. Pulse does not infer limits from the hostname or authentication method.
+  //
+  // https://docs.aws.amazon.com/prometheus/latest/userguide/AMP_quotas.html
+  // https://aws.amazon.com/prometheus/pricing/
+  message NativeHistogramLimits {
+    // Maximum exported schema, default 8. Schema controls exponential bucket spacing, not the
+    // number of populated buckets. A lower schema merges adjacent buckets by summing their
+    // populations. Pulse never upsamples an input.
+    // https://prometheus.io/docs/specs/native_histograms/#schema
+    optional int32 max_schema = 1 [(validate.rules).int32 = {gte: -4, lte: 8}];
+
+    // Maximum nonempty buckets per histogram, counting both signs and the zero bucket if
+    // nonempty. Gaps do not count. Unset means no additional bucket cap.
+    optional uint32 max_populated_buckets = 2 [(validate.rules).uint32 = {gt: 0}];
+
+    // Maximum uncompressed protobuf bytes of one Histogram message. This excludes labels,
+    // exemplars, the TimeSeries wrapper and request compression. It is a local wire-size limit,
+    // not a guarantee about how a receiver measures sample size. Unset means no byte cap.
+    optional uint32 max_encoded_sample_bytes = 3 [(validate.rules).uint32 = {gt: 0}];
+  }
+
   // Configuration specific to the Lyft's use of M3. This can be generalized later if needed. Will
   // end up setting `M3-Metrics-Type: aggregated` and `M3-Storage-Policy` to the value of each
   // policy below.
@@ -75,4 +100,8 @@ message PromRemoteWriteClientConfig {
 
   // Idle time for outbound connections in the connection pool. If not set, defaults to 90s.
   google.protobuf.Duration pool_idle_timeout = 12;
+
+  // Use the finest schema at or below max_schema that fits both configured budgets. If no
+  // schema down to -4 fits, drop the point; never truncate bucket populations.
+  NativeHistogramLimits native_histogram_limits = 15;
 }

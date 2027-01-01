@@ -27,6 +27,7 @@ use super::metric::{
   TagValue,
   unwrap_timestamp,
 };
+use super::prom_native;
 use bd_log_util::warn_every;
 use bd_proto::protos::prometheus::prompb;
 use bd_server_stats::stats::{Collector, Scope};
@@ -34,14 +35,16 @@ use bytes::{BufMut, Bytes, BytesMut};
 use config::inflow::v1::prom_remote_write::prom_remote_write_server_config::ParseConfig;
 use itertools::Itertools;
 use parking_lot::Mutex;
-use prometheus::IntCounterVec;
+use prometheus::{IntCounter, IntCounterVec};
 use prompb::remote::WriteRequest;
 use prompb::types::metric_metadata::MetricType as PromMetricType;
-use prompb::types::{Label, MetricMetadata, Sample, TimeSeries};
+use prompb::types::{Exemplar, Histogram, Label, MetricMetadata, Sample, TimeSeries};
 use protobuf::{Chars, EnumOrUnknown};
 use pulse_protobuf::protos::pulse::config;
 use std::collections::BTreeMap;
 use std::collections::hash_map::Entry;
+use std::sync::Arc;
+use std::time::Instant;
 use time::ext::NumericalDuration;
 
 type HashMap<Key, Value> = std::collections::HashMap<Key, Value, ahash::RandomState>;
@@ -176,7 +179,7 @@ fn internal_metric_type_to_prom_metric_type(t: MetricType) -> PromMetricType {
     MetricType::DeltaGauge => PromMetricType::DELTAGAUGE,
     MetricType::DirectGauge => PromMetricType::DIRECTGAUGE,
     MetricType::Gauge => PromMetricType::GAUGE,
-    MetricType::Histogram => PromMetricType::HISTOGRAM,
+    MetricType::Histogram | MetricType::ExponentialHistogram => PromMetricType::HISTOGRAM,
     MetricType::Timer => PromMetricType::TIMER,
     MetricType::Summary => PromMetricType::SUMMARY,
     MetricType::BulkTimer => PromMetricType::BULKTIMER,
@@ -296,6 +299,8 @@ enum InProgressMetric {
 #[allow(clippy::zero_sized_map_values)] // entry API
 pub struct ChangedTypeTracker {
   changed_type: IntCounterVec,
+  native_histogram_dropped: IntCounterVec,
+  native_histogram_downscaled: IntCounter,
   family_names: Mutex<HashMap<Chars, ()>>,
 }
 
@@ -304,6 +309,8 @@ impl ChangedTypeTracker {
   pub fn new(scope: &Scope) -> Self {
     Self {
       changed_type: scope.counter_vec("changed_type", &["family_name"]),
+      native_histogram_dropped: scope.counter_vec("native_histogram_dropped", &["reason"]),
+      native_histogram_downscaled: scope.counter("native_histogram_downscaled"),
       family_names: Mutex::default(),
     }
   }
@@ -311,6 +318,21 @@ impl ChangedTypeTracker {
   #[must_use]
   pub fn new_for_test() -> Self {
     Self::new(&Collector::default().scope("test"))
+  }
+
+  pub(crate) fn native_downscaled(&self) {
+    self.native_histogram_downscaled.inc();
+  }
+
+  pub(crate) fn native_dropped(&self, reason: &'static str) {
+    self
+      .native_histogram_dropped
+      .with_label_values(&[reason])
+      .inc();
+    warn_every!(
+      1.minutes(),
+      "cannot export native histogram to Prometheus: {reason}"
+    );
   }
 
   fn changed_type_warning(&self, family_name: &Chars, old: PromMetricType, new: PromMetricType) {
@@ -595,9 +617,11 @@ fn timeseries_to_metrics(
   time_series: TimeSeries,
   metric_type_map: &mut HashMap<Bytes, InProgressMetric>,
   parse_config: &ParseConfig,
+  native_metrics: &mut Vec<Metric>,
+  errors: &mut Vec<ParseError>,
 ) -> Result<Vec<Metric>, ParseError> {
   let mut name = Bytes::default();
-  let mut tags = Vec::<TagValue>::with_capacity(time_series.labels.len() - 1);
+  let mut tags = Vec::<TagValue>::with_capacity(time_series.labels.len().saturating_sub(1));
   for label in time_series.labels {
     if &*label.name == "__name__" {
       name = label.value.into_bytes();
@@ -606,6 +630,58 @@ fn timeseries_to_metrics(
         tag: label.name.into_bytes(),
         value: label.value.into_bytes(),
       });
+    }
+  }
+
+  if !time_series.histograms.is_empty() {
+    if name.is_empty() {
+      return Err(make_remote_write_error(
+        &name,
+        "native histogram has no metric name",
+      ));
+    }
+    // Native histograms are self-describing (field 4 of TimeSeries), even without metadata.
+    // Decode them independently: a bad histogram must not hide valid neighbors.
+    let id = MetricId::new(
+      name.clone(),
+      Some(MetricType::ExponentialHistogram),
+      tags.clone(),
+      false,
+    )?;
+    let mut histograms = Vec::new();
+    for histogram in time_series.histograms {
+      match prom_native::decode(&histogram) {
+        Ok(histogram) => histograms.push(histogram),
+        Err(reason) => errors.push(make_remote_write_error(&name, reason)),
+      }
+    }
+    if time_series.samples.is_empty() && !time_series.exemplars.is_empty() {
+      histograms.sort_by_key(|histogram| histogram.time_unix_nano);
+      for exemplar in time_series
+        .exemplars
+        .into_iter()
+        .filter_map(prom_native::decode_exemplar)
+      {
+        let index =
+          histograms.partition_point(|point| point.time_unix_nano < exemplar.time_unix_nano);
+        if let Some(point) = histograms
+          .get_mut(index)
+          .filter(|point| !point.stale && point.exemplars.len() < 128)
+        {
+          point.exemplars.push(exemplar);
+        }
+      }
+    }
+    native_metrics.extend(histograms.into_iter().map(|histogram| {
+      Metric::new(
+        id.clone(),
+        None,
+        histogram.time_unix_nano / 1_000_000_000,
+        MetricValue::ExponentialHistogram(Box::new(histogram)),
+      )
+    }));
+    if time_series.samples.is_empty() {
+      return Ok(Vec::new());
     }
   }
 
@@ -815,19 +891,19 @@ pub fn from_write_request(
     },
   );
 
-  let mut metrics: Vec<_> = write_request
-    .timeseries
-    .into_iter()
-    .flat_map(|time_series| {
-      match timeseries_to_metrics(time_series, &mut metric_type_map, parse_config) {
-        Ok(metrics) => metrics,
-        Err(e) => {
-          errors.push(e);
-          vec![]
-        },
-      }
-    })
-    .collect();
+  let mut metrics = Vec::new();
+  for time_series in write_request.timeseries {
+    match timeseries_to_metrics(
+      time_series,
+      &mut metric_type_map,
+      parse_config,
+      &mut metrics,
+      &mut errors,
+    ) {
+      Ok(parsed) => metrics.extend(parsed),
+      Err(error) => errors.push(error),
+    }
+  }
 
   // Now we have to finalize any histograms that have been built.
   for (name, in_progress) in metric_type_map {
@@ -886,6 +962,21 @@ enum WriteSampleValue {
   Bulk(Vec<f64>),
 }
 
+fn timeseries_from_tags(tags: &[TagValue]) -> TimeSeries {
+  TimeSeries {
+    labels: tags
+      .iter()
+      .map(|tag| {
+        make_label(
+          Chars::from_bytes(tag.tag.clone()).unwrap_or_default(),
+          Chars::from_bytes(tag.value.clone()).unwrap_or_default(),
+        )
+      })
+      .collect(),
+    ..Default::default()
+  }
+}
+
 // Common timeseries creation for both simple metrics and histograms.
 fn timeseries_common(
   timeseries_map: &mut HashMap<Vec<TagValue>, TimeSeries>,
@@ -895,22 +986,9 @@ fn timeseries_common(
   sample_rate: f64,
   options: &ToWriteRequestOptions,
 ) {
-  let timeseries = timeseries_map.entry(tags).or_insert_with_key(|tags| {
-    let labels: Vec<Label> = tags
-      .iter()
-      .map(|tag| {
-        make_label(
-          Chars::from_bytes(tag.tag.clone()).unwrap_or_default(),
-          Chars::from_bytes(tag.value.clone()).unwrap_or_default(),
-        )
-      })
-      .collect();
-
-    TimeSeries {
-      labels,
-      ..Default::default()
-    }
-  });
+  let timeseries = timeseries_map
+    .entry(tags)
+    .or_insert_with_key(|tags| timeseries_from_tags(tags));
 
   if !matches!(options.metadata, MetadataType::Only) {
     let (value, bulk_values) = match value {
@@ -1098,17 +1176,21 @@ fn update_metadata_map(
     PromMetricType::UNKNOWN,
     internal_metric_type_to_prom_metric_type,
   );
+  record_metadata(metadata_map, family_name, prom_type, changed_type_tracker);
+}
+
+fn record_metadata(
+  metadata_map: &mut HashMap<Chars, PromMetricType>,
+  family_name: &Chars,
+  prom_type: PromMetricType,
+  changed_type_tracker: &ChangedTypeTracker,
+) {
   if let Some(old) = metadata_map.insert(family_name.clone(), prom_type) {
     if old != prom_type {
       changed_type_tracker.changed_type_warning(family_name, old, prom_type);
     }
   } else {
-    log::trace!(
-      "added metadata for family {}, type={:?}/{:?}",
-      family_name,
-      metric.metric().get_id().mtype(),
-      prom_type
-    );
+    log::trace!("added metadata for family {family_name}, type={prom_type:?}");
   }
 }
 
@@ -1143,30 +1225,147 @@ fn timeseries_for_simple_metric(
   );
 }
 
+#[derive(Clone)]
 pub enum MetadataType {
   Normal,
   Only,
   None,
 }
 
+#[derive(Clone)]
 pub struct ToWriteRequestOptions {
   pub metadata: MetadataType,
   pub convert_name: bool,
 }
 
-// Converts a list of metrics into a Prometheus remote write request. If `metadata_only` is true,
-// then only the metric metadata (metric labels and types) are included.
+pub(crate) fn native_series_tags(
+  metric: &ParsedMetric,
+  options: &ToWriteRequestOptions,
+) -> (Chars, Vec<TagValue>) {
+  let family = make_family_name(metric, options);
+  let tags = final_tags_for_timeseries(
+    metric.metric().get_id().tags().to_vec(),
+    family.clone(),
+    None,
+    metric.source(),
+    options,
+  );
+  (family, tags)
+}
+
+// Native samples are prepared before batching so the request-size split path does not repeat
+// validation, schema selection, or normalization. Keep the ready sample shared across that split.
+#[derive(Clone)]
+#[expect(
+  clippy::large_enum_variant,
+  reason = "keep ordinary samples inline; boxing adds a per-sample allocation"
+)]
+pub enum RemoteWriteSample {
+  Parsed(ParsedMetric),
+  Native(Arc<PreparedNativeSample>),
+}
+
+impl RemoteWriteSample {
+  pub(crate) fn received_at(&self) -> Instant {
+    match self {
+      Self::Parsed(sample) => sample.received_at(),
+      Self::Native(sample) => sample.received_at,
+    }
+  }
+
+  pub(crate) fn id(&self) -> &MetricId {
+    match self {
+      Self::Parsed(sample) => sample.metric().get_id(),
+      Self::Native(sample) => &sample.id,
+    }
+  }
+}
+
+#[derive(Clone)]
+pub struct PreparedNativeSample {
+  pub(crate) id: MetricId,
+  pub(crate) received_at: Instant,
+  pub(crate) family: Chars,
+  pub(crate) tags: Vec<TagValue>,
+  pub(crate) point: NativePoint,
+}
+
+#[derive(Clone)]
+pub(crate) struct NativePoint {
+  pub(crate) wire: Histogram,
+  pub(crate) exemplars: Vec<Exemplar>,
+}
+
 #[must_use]
 pub fn to_write_request(
   metrics: Vec<ParsedMetric>,
   options: &ToWriteRequestOptions,
   changed_type_tracker: &ChangedTypeTracker,
 ) -> WriteRequest {
+  to_write_request_with_native(
+    metrics.into_iter().map(RemoteWriteSample::Parsed),
+    options,
+    changed_type_tracker,
+  )
+}
+
+pub(crate) fn to_write_request_with_native(
+  metrics: impl IntoIterator<Item = RemoteWriteSample>,
+  options: &ToWriteRequestOptions,
+  changed_type_tracker: &ChangedTypeTracker,
+) -> WriteRequest {
   let mut metadata_map: HashMap<Chars, PromMetricType> = HashMap::default();
   let mut timeseries_map: HashMap<Vec<TagValue>, TimeSeries> = HashMap::default();
-
+  let mut native_timeseries = HashMap::<Vec<TagValue>, Vec<NativePoint>>::default();
   for metric in metrics {
+    let metric = match metric {
+      RemoteWriteSample::Parsed(metric) => metric,
+      RemoteWriteSample::Native(prepared) => {
+        let PreparedNativeSample {
+          family,
+          tags,
+          point,
+          ..
+        } = Arc::unwrap_or_clone(prepared);
+        record_metadata(
+          &mut metadata_map,
+          &family,
+          PromMetricType::HISTOGRAM,
+          changed_type_tracker,
+        );
+        native_timeseries.entry(tags).or_default().push(point);
+        continue;
+      },
+    };
     match metric.metric().get_id().mtype() {
+      Some(MetricType::ExponentialHistogram) => {
+        let (family, tags) = native_series_tags(&metric, options);
+        if matches!(options.metadata, MetadataType::Only) {
+          update_metadata_map(&mut metadata_map, &family, &metric, changed_type_tracker);
+          native_timeseries.entry(tags).or_default();
+          continue;
+        }
+        let MetricValue::ExponentialHistogram(histogram) = &metric.metric().value else {
+          changed_type_tracker.native_dropped("type mismatch");
+          continue;
+        };
+        match prom_native::encode(histogram) {
+          Ok(wire) => {
+            if wire.schema < histogram.scale && !histogram.stale {
+              changed_type_tracker.native_downscaled();
+            }
+            update_metadata_map(&mut metadata_map, &family, &metric, changed_type_tracker);
+            native_timeseries
+              .entry(tags)
+              .or_default()
+              .push(NativePoint {
+                wire,
+                exemplars: prom_native::encode_exemplars(histogram),
+              });
+          },
+          Err(reason) => changed_type_tracker.native_dropped(reason),
+        }
+      },
       Some(MetricType::Histogram) => {
         timeseries_for_histogram_metric(
           &metric,
@@ -1209,7 +1408,48 @@ pub fn to_write_request(
   };
 
   WriteRequest {
-    timeseries: timeseries_map.into_values().collect(),
+    timeseries: timeseries_map
+      .into_values()
+      .chain(native_timeseries.into_iter().map(|(tags, mut points)| {
+        // Keep the first point if distinct OTLP timestamps collapse to one millisecond. Keep
+        // exemplars with their owning point through deduplication.
+        points.sort_by_key(|point| point.wire.timestamp);
+        points.dedup_by(|later, earlier| {
+          if later.wire.timestamp != earlier.wire.timestamp {
+            return false;
+          }
+          if later.wire != earlier.wire {
+            changed_type_tracker
+              .native_histogram_dropped
+              .with_label_values(&["duplicate timestamp"])
+              .inc();
+          }
+          true
+        });
+
+        let mut series = timeseries_from_tags(&tags);
+        series.histograms.reserve(points.len());
+        for point in points {
+          series.histograms.push(point.wire);
+          series.exemplars.extend(point.exemplars);
+        }
+        // Remote Write v1 receivers append exemplars in wire order, independently of points.
+        // https://prometheus.io/docs/specs/native_histograms/#exemplars
+        series.exemplars.sort_unstable_by(|a, b| {
+          a.timestamp
+            .cmp(&b.timestamp)
+            .then_with(|| a.value.total_cmp(&b.value))
+            .then_with(|| {
+              a.labels
+                .iter()
+                .map(|label| (&label.name, &label.value))
+                .cmp(b.labels.iter().map(|label| (&label.name, &label.value)))
+            })
+        });
+        series.exemplars.dedup();
+        series
+      }))
+      .collect(),
     metadata,
     ..Default::default()
   }

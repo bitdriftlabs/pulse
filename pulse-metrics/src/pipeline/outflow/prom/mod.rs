@@ -5,8 +5,12 @@
 // LICENSE file or at:
 // https://polyformproject.org/licenses/strict/1.0.0.txt
 
+mod native;
+
+use self::native::{HistogramHistory, NativeHistogramRouter};
 use super::http::remote_write::{
   BatchRouter,
+  BatchSubmission,
   DefaultBatchRouter,
   HttpBatch,
   HttpRemoteWriteOutflow,
@@ -14,8 +18,15 @@ use super::http::remote_write::{
 use super::{OutflowFactoryContext, OutflowStats};
 use crate::batch::BatchBuilder;
 use crate::clients::http::PROM_REMOTE_WRITE_HEADERS;
-use crate::protos::metric::ParsedMetric;
-use crate::protos::prom::{ChangedTypeTracker, MetadataType, ToWriteRequestOptions};
+use crate::pipeline::metric_cache::MetricCache;
+use crate::protos::prom::{
+  ChangedTypeTracker,
+  MetadataType,
+  RemoteWriteSample,
+  ToWriteRequestOptions,
+  to_write_request_with_native,
+};
+use crate::protos::prom_native::HistogramLimits;
 use async_trait::async_trait;
 use bd_proto::protos::prometheus::prompb::remote::WriteRequest;
 use bd_server_stats::stats::Scope;
@@ -61,16 +72,37 @@ fn deserialize_prom_request(compressed_bytes: &[u8]) -> String {
 pub fn make_prom_batch_router(
   config: &PromRemoteWriteClientConfig,
   stats: &OutflowStats,
+  metric_cache: Option<&Arc<MetricCache>>,
   shutdown: ComponentShutdown,
-) -> Arc<dyn BatchRouter> {
-  let changed_type_tracker = Arc::new(ChangedTypeTracker::new(&stats.stats));
-  let metadata_only = config.metadata_only;
-  let convert_name = config.convert_metric_name.unwrap_or(true);
-  let finisher = Arc::new(move |samples| {
-    finish_prom_batch(samples, &changed_type_tracker, metadata_only, convert_name)
+) -> anyhow::Result<Arc<dyn BatchRouter>> {
+  let tracker = Arc::new(ChangedTypeTracker::new(&stats.stats));
+  let options = ToWriteRequestOptions {
+    metadata: if config.metadata_only {
+      MetadataType::Only
+    } else {
+      MetadataType::Normal
+    },
+    convert_name: config.convert_metric_name.unwrap_or(true),
+  };
+  let limits = config
+    .native_histogram_limits
+    .as_ref()
+    .map(|config| {
+      HistogramLimits::new(
+        config.max_schema,
+        config.max_populated_buckets,
+        config.max_encoded_sample_bytes,
+      )
+    })
+    .transpose()?
+    .unwrap_or_default();
+  let finisher = Arc::new({
+    let tracker = tracker.clone();
+    let options = options.clone();
+    move |samples| finish_prom_batch(samples, &tracker, &options)
   });
 
-  if config.lyft_specific_config.is_some() {
+  let inner: Arc<dyn BatchRouter> = if config.lyft_specific_config.is_some() {
     Arc::new(LyftBatchRouter::new(
       config.batch_max_samples,
       &config.queue_policy,
@@ -78,7 +110,7 @@ pub fn make_prom_batch_router(
       &stats.stats,
       shutdown,
       finisher,
-    )) as Arc<dyn BatchRouter>
+    ))
   } else {
     Arc::new(DefaultBatchRouter::new(
       config.batch_max_samples,
@@ -88,7 +120,20 @@ pub fn make_prom_batch_router(
       shutdown,
       None,
       finisher,
-    )) as Arc<dyn BatchRouter>
+    ))
+  };
+  if config.metadata_only {
+    Ok(inner)
+  } else {
+    Ok(Arc::new(NativeHistogramRouter {
+      inner,
+      options,
+      limits,
+      tracker,
+      history: metric_cache
+        .filter(|_| limits.adaptive())
+        .map(HistogramHistory::new),
+    }))
   }
 }
 
@@ -100,8 +145,9 @@ pub async fn make_prom_outflow(
   let batch_router = make_prom_batch_router(
     &config,
     &context.stats,
+    context.metric_cache.as_ref(),
     context.shutdown_trigger_handle.make_shutdown(),
-  );
+  )?;
   HttpRemoteWriteOutflow::new(
     config.request_timeout,
     config.connect_timeout,
@@ -120,23 +166,11 @@ pub async fn make_prom_outflow(
 }
 
 fn finish_prom_batch(
-  samples: Vec<ParsedMetric>,
+  samples: Vec<RemoteWriteSample>,
   changed_type_tracker: &ChangedTypeTracker,
-  metadata_only: bool,
-  convert_name: bool,
+  options: &ToWriteRequestOptions,
 ) -> Bytes {
-  let write_request = ParsedMetric::to_write_request(
-    samples,
-    &ToWriteRequestOptions {
-      metadata: if metadata_only {
-        MetadataType::Only
-      } else {
-        MetadataType::Normal
-      },
-      convert_name,
-    },
-    changed_type_tracker,
-  );
+  let write_request = to_write_request_with_native(samples, options, changed_type_tracker);
   log::trace!("WriteRequest batched and ready to send: {write_request}");
   let compressed_write_request = compress_write_request(&write_request);
   compressed_write_request.into()
@@ -149,9 +183,9 @@ fn finish_prom_batch(
 // This is a router specific to Lyft's migration away from WFP. In the future we can potentially
 // replace this with generic routing code if this is useful to other customers.
 struct LyftBatchRouter {
-  generic: Arc<BatchBuilder<ParsedMetric, HttpBatch>>,
-  instance: Option<Arc<BatchBuilder<ParsedMetric, HttpBatch>>>,
-  cloudwatch: Option<Arc<BatchBuilder<ParsedMetric, HttpBatch>>>,
+  generic: Arc<BatchBuilder<RemoteWriteSample, HttpBatch>>,
+  instance: Option<Arc<BatchBuilder<RemoteWriteSample, HttpBatch>>>,
+  cloudwatch: Option<Arc<BatchBuilder<RemoteWriteSample, HttpBatch>>>,
 }
 
 impl LyftBatchRouter {
@@ -161,7 +195,7 @@ impl LyftBatchRouter {
     lyft_config: &LyftSpecificConfig,
     scope: &Scope,
     shutdown: ComponentShutdown,
-    finisher: Arc<dyn Fn(Vec<ParsedMetric>) -> Bytes + Send + Sync>,
+    finisher: Arc<dyn Fn(Vec<RemoteWriteSample>) -> Bytes + Send + Sync>,
   ) -> Self {
     let generic = DefaultBatchRouter::make_batch_builder(
       batch_max_samples,
@@ -239,22 +273,21 @@ impl LyftBatchRouter {
 
 #[async_trait]
 impl BatchRouter for LyftBatchRouter {
-  fn send(&self, samples: Vec<ParsedMetric>) {
+  fn send(&self, samples: BatchSubmission) {
     let mut cloudwatch = Vec::new();
     let mut instance = Vec::new();
     let mut generic = Vec::new();
 
-    for sample in samples {
+    for sample in samples.into_samples() {
       if self.cloudwatch.is_some()
         && sample
-          .metric()
-          .get_id()
+          .id()
           .tag("source")
           .is_some_and(|v| !v.value.starts_with(b"statsd"))
-        && Self::is_cloudwatch(sample.metric().get_id().name())
+        && Self::is_cloudwatch(sample.id().name())
       {
         cloudwatch.push(sample);
-      } else if self.instance.is_some() && sample.metric().get_id().tag("host").is_some() {
+      } else if self.instance.is_some() && sample.id().tag("host").is_some() {
         instance.push(sample);
       } else {
         generic.push(sample);

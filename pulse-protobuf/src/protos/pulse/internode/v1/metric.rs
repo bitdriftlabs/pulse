@@ -635,6 +635,592 @@ pub mod summary {
     }
 }
 
+// @@protoc_insertion_point(message:pulse.internode.v1.ExponentialHistogram)
+#[derive(PartialEq,Clone,Default,Debug)]
+pub struct ExponentialHistogram {
+    // message fields
+    // @@protoc_insertion_point(field:pulse.internode.v1.ExponentialHistogram.scale)
+    pub scale: i32,
+    // @@protoc_insertion_point(field:pulse.internode.v1.ExponentialHistogram.positive)
+    pub positive: ::std::vec::Vec<exponential_histogram::Bucket>,
+    // @@protoc_insertion_point(field:pulse.internode.v1.ExponentialHistogram.negative)
+    pub negative: ::std::vec::Vec<exponential_histogram::Bucket>,
+    // @@protoc_insertion_point(field:pulse.internode.v1.ExponentialHistogram.count)
+    pub count: u64,
+    // @@protoc_insertion_point(field:pulse.internode.v1.ExponentialHistogram.zero_count)
+    pub zero_count: u64,
+    // @@protoc_insertion_point(field:pulse.internode.v1.ExponentialHistogram.zero_threshold)
+    pub zero_threshold: f64,
+    // @@protoc_insertion_point(field:pulse.internode.v1.ExponentialHistogram.sum)
+    pub sum: ::std::option::Option<f64>,
+    // @@protoc_insertion_point(field:pulse.internode.v1.ExponentialHistogram.min)
+    pub min: ::std::option::Option<f64>,
+    // @@protoc_insertion_point(field:pulse.internode.v1.ExponentialHistogram.max)
+    pub max: ::std::option::Option<f64>,
+    // @@protoc_insertion_point(field:pulse.internode.v1.ExponentialHistogram.time_unix_nano)
+    pub time_unix_nano: u64,
+    // @@protoc_insertion_point(field:pulse.internode.v1.ExponentialHistogram.start_time_unix_nano)
+    pub start_time_unix_nano: ::std::option::Option<u64>,
+    // @@protoc_insertion_point(field:pulse.internode.v1.ExponentialHistogram.delta)
+    pub delta: bool,
+    // @@protoc_insertion_point(field:pulse.internode.v1.ExponentialHistogram.stale)
+    pub stale: bool,
+    // @@protoc_insertion_point(field:pulse.internode.v1.ExponentialHistogram.reset_hint)
+    pub reset_hint: ::protobuf::EnumOrUnknown<exponential_histogram::ResetHint>,
+    // @@protoc_insertion_point(field:pulse.internode.v1.ExponentialHistogram.exemplars)
+    pub exemplars: ::std::vec::Vec<::bytes::Bytes>,
+    // special fields
+    // @@protoc_insertion_point(special_field:pulse.internode.v1.ExponentialHistogram.special_fields)
+    pub special_fields: ::protobuf::SpecialFields,
+}
+
+impl<'a> ::std::default::Default for &'a ExponentialHistogram {
+    fn default() -> &'a ExponentialHistogram {
+        <ExponentialHistogram as ::protobuf::Message>::default_instance()
+    }
+}
+
+impl ExponentialHistogram {
+    pub fn new() -> ExponentialHistogram {
+        ::std::default::Default::default()
+    }
+
+    fn generated_message_descriptor_data() -> ::protobuf::reflect::GeneratedMessageDescriptorData {
+        let mut fields = ::std::vec::Vec::with_capacity(15);
+        let mut oneofs = ::std::vec::Vec::with_capacity(0);
+        fields.push(::protobuf::reflect::rt::v2::make_simpler_field_accessor::<_, _>(
+            "scale",
+            |m: &ExponentialHistogram| { &m.scale },
+            |m: &mut ExponentialHistogram| { &mut m.scale },
+        ));
+        fields.push(::protobuf::reflect::rt::v2::make_vec_simpler_accessor::<_, _>(
+            "positive",
+            |m: &ExponentialHistogram| { &m.positive },
+            |m: &mut ExponentialHistogram| { &mut m.positive },
+        ));
+        fields.push(::protobuf::reflect::rt::v2::make_vec_simpler_accessor::<_, _>(
+            "negative",
+            |m: &ExponentialHistogram| { &m.negative },
+            |m: &mut ExponentialHistogram| { &mut m.negative },
+        ));
+        fields.push(::protobuf::reflect::rt::v2::make_simpler_field_accessor::<_, _>(
+            "count",
+            |m: &ExponentialHistogram| { &m.count },
+            |m: &mut ExponentialHistogram| { &mut m.count },
+        ));
+        fields.push(::protobuf::reflect::rt::v2::make_simpler_field_accessor::<_, _>(
+            "zero_count",
+            |m: &ExponentialHistogram| { &m.zero_count },
+            |m: &mut ExponentialHistogram| { &mut m.zero_count },
+        ));
+        fields.push(::protobuf::reflect::rt::v2::make_simpler_field_accessor::<_, _>(
+            "zero_threshold",
+            |m: &ExponentialHistogram| { &m.zero_threshold },
+            |m: &mut ExponentialHistogram| { &mut m.zero_threshold },
+        ));
+        fields.push(::protobuf::reflect::rt::v2::make_option_accessor::<_, _>(
+            "sum",
+            |m: &ExponentialHistogram| { &m.sum },
+            |m: &mut ExponentialHistogram| { &mut m.sum },
+        ));
+        fields.push(::protobuf::reflect::rt::v2::make_option_accessor::<_, _>(
+            "min",
+            |m: &ExponentialHistogram| { &m.min },
+            |m: &mut ExponentialHistogram| { &mut m.min },
+        ));
+        fields.push(::protobuf::reflect::rt::v2::make_option_accessor::<_, _>(
+            "max",
+            |m: &ExponentialHistogram| { &m.max },
+            |m: &mut ExponentialHistogram| { &mut m.max },
+        ));
+        fields.push(::protobuf::reflect::rt::v2::make_simpler_field_accessor::<_, _>(
+            "time_unix_nano",
+            |m: &ExponentialHistogram| { &m.time_unix_nano },
+            |m: &mut ExponentialHistogram| { &mut m.time_unix_nano },
+        ));
+        fields.push(::protobuf::reflect::rt::v2::make_option_accessor::<_, _>(
+            "start_time_unix_nano",
+            |m: &ExponentialHistogram| { &m.start_time_unix_nano },
+            |m: &mut ExponentialHistogram| { &mut m.start_time_unix_nano },
+        ));
+        fields.push(::protobuf::reflect::rt::v2::make_simpler_field_accessor::<_, _>(
+            "delta",
+            |m: &ExponentialHistogram| { &m.delta },
+            |m: &mut ExponentialHistogram| { &mut m.delta },
+        ));
+        fields.push(::protobuf::reflect::rt::v2::make_simpler_field_accessor::<_, _>(
+            "stale",
+            |m: &ExponentialHistogram| { &m.stale },
+            |m: &mut ExponentialHistogram| { &mut m.stale },
+        ));
+        fields.push(::protobuf::reflect::rt::v2::make_simpler_field_accessor::<_, _>(
+            "reset_hint",
+            |m: &ExponentialHistogram| { &m.reset_hint },
+            |m: &mut ExponentialHistogram| { &mut m.reset_hint },
+        ));
+        fields.push(::protobuf::reflect::rt::v2::make_vec_simpler_accessor::<_, _>(
+            "exemplars",
+            |m: &ExponentialHistogram| { &m.exemplars },
+            |m: &mut ExponentialHistogram| { &mut m.exemplars },
+        ));
+        ::protobuf::reflect::GeneratedMessageDescriptorData::new_2::<ExponentialHistogram>(
+            "ExponentialHistogram",
+            fields,
+            oneofs,
+        )
+    }
+}
+
+impl ::protobuf::Message for ExponentialHistogram {
+    const NAME: &'static str = "ExponentialHistogram";
+
+    fn is_initialized(&self) -> bool {
+        true
+    }
+
+    fn merge_from(&mut self, is: &mut ::protobuf::CodedInputStream<'_>) -> ::protobuf::Result<()> {
+        while let Some(tag) = is.read_raw_tag_or_eof()? {
+            match tag {
+                8 => {
+                    self.scale = is.read_sint32()?;
+                },
+                18 => {
+                    self.positive.push(is.read_message()?);
+                },
+                26 => {
+                    self.negative.push(is.read_message()?);
+                },
+                32 => {
+                    self.count = is.read_uint64()?;
+                },
+                40 => {
+                    self.zero_count = is.read_uint64()?;
+                },
+                49 => {
+                    self.zero_threshold = is.read_double()?;
+                },
+                57 => {
+                    self.sum = ::std::option::Option::Some(is.read_double()?);
+                },
+                65 => {
+                    self.min = ::std::option::Option::Some(is.read_double()?);
+                },
+                73 => {
+                    self.max = ::std::option::Option::Some(is.read_double()?);
+                },
+                80 => {
+                    self.time_unix_nano = is.read_uint64()?;
+                },
+                88 => {
+                    self.start_time_unix_nano = ::std::option::Option::Some(is.read_uint64()?);
+                },
+                96 => {
+                    self.delta = is.read_bool()?;
+                },
+                104 => {
+                    self.stale = is.read_bool()?;
+                },
+                112 => {
+                    self.reset_hint = is.read_enum_or_unknown()?;
+                },
+                122 => {
+                    self.exemplars.push(is.read_tokio_bytes()?);
+                },
+                tag => {
+                    ::protobuf::rt::read_unknown_or_skip_group(tag, is, self.special_fields.mut_unknown_fields())?;
+                },
+            };
+        }
+        ::std::result::Result::Ok(())
+    }
+
+    // Compute sizes of nested messages
+    #[allow(unused_variables)]
+    fn compute_size(&self) -> u64 {
+        let mut my_size = 0;
+        if self.scale != 0 {
+            my_size += ::protobuf::rt::sint32_size(1, self.scale);
+        }
+        for value in &self.positive {
+            let len = value.compute_size();
+            my_size += 1 + ::protobuf::rt::compute_raw_varint64_size(len) + len;
+        };
+        for value in &self.negative {
+            let len = value.compute_size();
+            my_size += 1 + ::protobuf::rt::compute_raw_varint64_size(len) + len;
+        };
+        if self.count != 0 {
+            my_size += ::protobuf::rt::uint64_size(4, self.count);
+        }
+        if self.zero_count != 0 {
+            my_size += ::protobuf::rt::uint64_size(5, self.zero_count);
+        }
+        if self.zero_threshold != 0. {
+            my_size += 1 + 8;
+        }
+        if let Some(v) = self.sum {
+            my_size += 1 + 8;
+        }
+        if let Some(v) = self.min {
+            my_size += 1 + 8;
+        }
+        if let Some(v) = self.max {
+            my_size += 1 + 8;
+        }
+        if self.time_unix_nano != 0 {
+            my_size += ::protobuf::rt::uint64_size(10, self.time_unix_nano);
+        }
+        if let Some(v) = self.start_time_unix_nano {
+            my_size += ::protobuf::rt::uint64_size(11, v);
+        }
+        if self.delta != false {
+            my_size += 1 + 1;
+        }
+        if self.stale != false {
+            my_size += 1 + 1;
+        }
+        if self.reset_hint != ::protobuf::EnumOrUnknown::new(exponential_histogram::ResetHint::RESET_HINT_UNKNOWN) {
+            my_size += ::protobuf::rt::int32_size(14, self.reset_hint.value());
+        }
+        for value in &self.exemplars {
+            my_size += ::protobuf::rt::bytes_size(15, &value);
+        };
+        my_size += ::protobuf::rt::unknown_fields_size(self.special_fields.unknown_fields());
+        self.special_fields.cached_size().set(my_size as u32);
+        my_size
+    }
+
+    fn write_to_with_cached_sizes(&self, os: &mut ::protobuf::CodedOutputStream<'_>) -> ::protobuf::Result<()> {
+        if self.scale != 0 {
+            os.write_sint32(1, self.scale)?;
+        }
+        for v in &self.positive {
+            ::protobuf::rt::write_message_field_with_cached_size(2, v, os)?;
+        };
+        for v in &self.negative {
+            ::protobuf::rt::write_message_field_with_cached_size(3, v, os)?;
+        };
+        if self.count != 0 {
+            os.write_uint64(4, self.count)?;
+        }
+        if self.zero_count != 0 {
+            os.write_uint64(5, self.zero_count)?;
+        }
+        if self.zero_threshold != 0. {
+            os.write_double(6, self.zero_threshold)?;
+        }
+        if let Some(v) = self.sum {
+            os.write_double(7, v)?;
+        }
+        if let Some(v) = self.min {
+            os.write_double(8, v)?;
+        }
+        if let Some(v) = self.max {
+            os.write_double(9, v)?;
+        }
+        if self.time_unix_nano != 0 {
+            os.write_uint64(10, self.time_unix_nano)?;
+        }
+        if let Some(v) = self.start_time_unix_nano {
+            os.write_uint64(11, v)?;
+        }
+        if self.delta != false {
+            os.write_bool(12, self.delta)?;
+        }
+        if self.stale != false {
+            os.write_bool(13, self.stale)?;
+        }
+        if self.reset_hint != ::protobuf::EnumOrUnknown::new(exponential_histogram::ResetHint::RESET_HINT_UNKNOWN) {
+            os.write_enum(14, ::protobuf::EnumOrUnknown::value(&self.reset_hint))?;
+        }
+        for v in &self.exemplars {
+            os.write_bytes(15, &v)?;
+        };
+        os.write_unknown_fields(self.special_fields.unknown_fields())?;
+        ::std::result::Result::Ok(())
+    }
+
+    fn special_fields(&self) -> &::protobuf::SpecialFields {
+        &self.special_fields
+    }
+
+    fn mut_special_fields(&mut self) -> &mut ::protobuf::SpecialFields {
+        &mut self.special_fields
+    }
+
+    fn new() -> ExponentialHistogram {
+        ExponentialHistogram::new()
+    }
+
+    fn clear(&mut self) {
+        self.scale = 0;
+        self.positive.clear();
+        self.negative.clear();
+        self.count = 0;
+        self.zero_count = 0;
+        self.zero_threshold = 0.;
+        self.sum = ::std::option::Option::None;
+        self.min = ::std::option::Option::None;
+        self.max = ::std::option::Option::None;
+        self.time_unix_nano = 0;
+        self.start_time_unix_nano = ::std::option::Option::None;
+        self.delta = false;
+        self.stale = false;
+        self.reset_hint = ::protobuf::EnumOrUnknown::new(exponential_histogram::ResetHint::RESET_HINT_UNKNOWN);
+        self.exemplars.clear();
+        self.special_fields.clear();
+    }
+
+    fn default_instance() -> &'static ExponentialHistogram {
+        static instance: ExponentialHistogram = ExponentialHistogram {
+            scale: 0,
+            positive: ::std::vec::Vec::new(),
+            negative: ::std::vec::Vec::new(),
+            count: 0,
+            zero_count: 0,
+            zero_threshold: 0.,
+            sum: ::std::option::Option::None,
+            min: ::std::option::Option::None,
+            max: ::std::option::Option::None,
+            time_unix_nano: 0,
+            start_time_unix_nano: ::std::option::Option::None,
+            delta: false,
+            stale: false,
+            reset_hint: ::protobuf::EnumOrUnknown::from_i32(0),
+            exemplars: ::std::vec::Vec::new(),
+            special_fields: ::protobuf::SpecialFields::new(),
+        };
+        &instance
+    }
+}
+
+impl ::protobuf::MessageFull for ExponentialHistogram {
+    fn descriptor() -> ::protobuf::reflect::MessageDescriptor {
+        static descriptor: ::protobuf::rt::Lazy<::protobuf::reflect::MessageDescriptor> = ::protobuf::rt::Lazy::new();
+        descriptor.get(|| file_descriptor().message_by_package_relative_name("ExponentialHistogram").unwrap()).clone()
+    }
+}
+
+impl ::std::fmt::Display for ExponentialHistogram {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        ::protobuf::text_format::fmt(self, f)
+    }
+}
+
+impl ::protobuf::reflect::ProtobufValue for ExponentialHistogram {
+    type RuntimeType = ::protobuf::reflect::rt::RuntimeTypeMessage<Self>;
+}
+
+/// Nested message and enums of message `ExponentialHistogram`
+pub mod exponential_histogram {
+    // @@protoc_insertion_point(message:pulse.internode.v1.ExponentialHistogram.Bucket)
+    #[derive(PartialEq,Clone,Default,Debug)]
+    pub struct Bucket {
+        // message fields
+        // @@protoc_insertion_point(field:pulse.internode.v1.ExponentialHistogram.Bucket.index)
+        pub index: i32,
+        // @@protoc_insertion_point(field:pulse.internode.v1.ExponentialHistogram.Bucket.count)
+        pub count: u64,
+        // special fields
+        // @@protoc_insertion_point(special_field:pulse.internode.v1.ExponentialHistogram.Bucket.special_fields)
+        pub special_fields: ::protobuf::SpecialFields,
+    }
+
+    impl<'a> ::std::default::Default for &'a Bucket {
+        fn default() -> &'a Bucket {
+            <Bucket as ::protobuf::Message>::default_instance()
+        }
+    }
+
+    impl Bucket {
+        pub fn new() -> Bucket {
+            ::std::default::Default::default()
+        }
+
+        pub(in super) fn generated_message_descriptor_data() -> ::protobuf::reflect::GeneratedMessageDescriptorData {
+            let mut fields = ::std::vec::Vec::with_capacity(2);
+            let mut oneofs = ::std::vec::Vec::with_capacity(0);
+            fields.push(::protobuf::reflect::rt::v2::make_simpler_field_accessor::<_, _>(
+                "index",
+                |m: &Bucket| { &m.index },
+                |m: &mut Bucket| { &mut m.index },
+            ));
+            fields.push(::protobuf::reflect::rt::v2::make_simpler_field_accessor::<_, _>(
+                "count",
+                |m: &Bucket| { &m.count },
+                |m: &mut Bucket| { &mut m.count },
+            ));
+            ::protobuf::reflect::GeneratedMessageDescriptorData::new_2::<Bucket>(
+                "ExponentialHistogram.Bucket",
+                fields,
+                oneofs,
+            )
+        }
+    }
+
+    impl ::protobuf::Message for Bucket {
+        const NAME: &'static str = "Bucket";
+
+        fn is_initialized(&self) -> bool {
+            true
+        }
+
+        fn merge_from(&mut self, is: &mut ::protobuf::CodedInputStream<'_>) -> ::protobuf::Result<()> {
+            while let Some(tag) = is.read_raw_tag_or_eof()? {
+                match tag {
+                    8 => {
+                        self.index = is.read_sint32()?;
+                    },
+                    16 => {
+                        self.count = is.read_uint64()?;
+                    },
+                    tag => {
+                        ::protobuf::rt::read_unknown_or_skip_group(tag, is, self.special_fields.mut_unknown_fields())?;
+                    },
+                };
+            }
+            ::std::result::Result::Ok(())
+        }
+
+        // Compute sizes of nested messages
+        #[allow(unused_variables)]
+        fn compute_size(&self) -> u64 {
+            let mut my_size = 0;
+            if self.index != 0 {
+                my_size += ::protobuf::rt::sint32_size(1, self.index);
+            }
+            if self.count != 0 {
+                my_size += ::protobuf::rt::uint64_size(2, self.count);
+            }
+            my_size += ::protobuf::rt::unknown_fields_size(self.special_fields.unknown_fields());
+            self.special_fields.cached_size().set(my_size as u32);
+            my_size
+        }
+
+        fn write_to_with_cached_sizes(&self, os: &mut ::protobuf::CodedOutputStream<'_>) -> ::protobuf::Result<()> {
+            if self.index != 0 {
+                os.write_sint32(1, self.index)?;
+            }
+            if self.count != 0 {
+                os.write_uint64(2, self.count)?;
+            }
+            os.write_unknown_fields(self.special_fields.unknown_fields())?;
+            ::std::result::Result::Ok(())
+        }
+
+        fn special_fields(&self) -> &::protobuf::SpecialFields {
+            &self.special_fields
+        }
+
+        fn mut_special_fields(&mut self) -> &mut ::protobuf::SpecialFields {
+            &mut self.special_fields
+        }
+
+        fn new() -> Bucket {
+            Bucket::new()
+        }
+
+        fn clear(&mut self) {
+            self.index = 0;
+            self.count = 0;
+            self.special_fields.clear();
+        }
+
+        fn default_instance() -> &'static Bucket {
+            static instance: Bucket = Bucket {
+                index: 0,
+                count: 0,
+                special_fields: ::protobuf::SpecialFields::new(),
+            };
+            &instance
+        }
+    }
+
+    impl ::protobuf::MessageFull for Bucket {
+        fn descriptor() -> ::protobuf::reflect::MessageDescriptor {
+            static descriptor: ::protobuf::rt::Lazy<::protobuf::reflect::MessageDescriptor> = ::protobuf::rt::Lazy::new();
+            descriptor.get(|| super::file_descriptor().message_by_package_relative_name("ExponentialHistogram.Bucket").unwrap()).clone()
+        }
+    }
+
+    impl ::std::fmt::Display for Bucket {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            ::protobuf::text_format::fmt(self, f)
+        }
+    }
+
+    impl ::protobuf::reflect::ProtobufValue for Bucket {
+        type RuntimeType = ::protobuf::reflect::rt::RuntimeTypeMessage<Self>;
+    }
+
+    #[derive(Clone,Copy,PartialEq,Eq,Debug,Hash)]
+    // @@protoc_insertion_point(enum:pulse.internode.v1.ExponentialHistogram.ResetHint)
+    pub enum ResetHint {
+        // @@protoc_insertion_point(enum_value:pulse.internode.v1.ExponentialHistogram.ResetHint.RESET_HINT_UNKNOWN)
+        RESET_HINT_UNKNOWN = 0,
+        // @@protoc_insertion_point(enum_value:pulse.internode.v1.ExponentialHistogram.ResetHint.RESET_HINT_YES)
+        RESET_HINT_YES = 1,
+        // @@protoc_insertion_point(enum_value:pulse.internode.v1.ExponentialHistogram.ResetHint.RESET_HINT_NO)
+        RESET_HINT_NO = 2,
+    }
+
+    impl ::protobuf::Enum for ResetHint {
+        const NAME: &'static str = "ResetHint";
+
+        fn value(&self) -> i32 {
+            *self as i32
+        }
+
+        fn from_i32(value: i32) -> ::std::option::Option<ResetHint> {
+            match value {
+                0 => ::std::option::Option::Some(ResetHint::RESET_HINT_UNKNOWN),
+                1 => ::std::option::Option::Some(ResetHint::RESET_HINT_YES),
+                2 => ::std::option::Option::Some(ResetHint::RESET_HINT_NO),
+                _ => ::std::option::Option::None
+            }
+        }
+
+        fn from_str(str: &str) -> ::std::option::Option<ResetHint> {
+            match str {
+                "RESET_HINT_UNKNOWN" => ::std::option::Option::Some(ResetHint::RESET_HINT_UNKNOWN),
+                "RESET_HINT_YES" => ::std::option::Option::Some(ResetHint::RESET_HINT_YES),
+                "RESET_HINT_NO" => ::std::option::Option::Some(ResetHint::RESET_HINT_NO),
+                _ => ::std::option::Option::None
+            }
+        }
+
+        const VALUES: &'static [ResetHint] = &[
+            ResetHint::RESET_HINT_UNKNOWN,
+            ResetHint::RESET_HINT_YES,
+            ResetHint::RESET_HINT_NO,
+        ];
+    }
+
+    impl ::protobuf::EnumFull for ResetHint {
+        fn enum_descriptor() -> ::protobuf::reflect::EnumDescriptor {
+            static descriptor: ::protobuf::rt::Lazy<::protobuf::reflect::EnumDescriptor> = ::protobuf::rt::Lazy::new();
+            descriptor.get(|| super::file_descriptor().enum_by_package_relative_name("ExponentialHistogram.ResetHint").unwrap()).clone()
+        }
+
+        fn descriptor(&self) -> ::protobuf::reflect::EnumValueDescriptor {
+            let index = *self as usize;
+            Self::enum_descriptor().value_by_index(index)
+        }
+    }
+
+    impl ::std::default::Default for ResetHint {
+        fn default() -> Self {
+            ResetHint::RESET_HINT_UNKNOWN
+        }
+    }
+
+    impl ResetHint {
+        pub(in super) fn generated_enum_descriptor_data() -> ::protobuf::reflect::GeneratedEnumDescriptorData {
+            ::protobuf::reflect::GeneratedEnumDescriptorData::new::<ResetHint>("ExponentialHistogram.ResetHint")
+        }
+    }
+}
+
 // @@protoc_insertion_point(message:pulse.internode.v1.DownstreamId)
 #[derive(PartialEq,Clone,Default,Debug)]
 pub struct DownstreamId {
@@ -1389,8 +1975,57 @@ impl Metric {
         }
     }
 
+    // .pulse.internode.v1.ExponentialHistogram exponential_histogram = 11;
+
+    pub fn exponential_histogram(&self) -> &ExponentialHistogram {
+        match self.value_type {
+            ::std::option::Option::Some(metric::Value_type::ExponentialHistogram(ref v)) => v,
+            _ => <ExponentialHistogram as ::protobuf::Message>::default_instance(),
+        }
+    }
+
+    pub fn clear_exponential_histogram(&mut self) {
+        self.value_type = ::std::option::Option::None;
+    }
+
+    pub fn has_exponential_histogram(&self) -> bool {
+        match self.value_type {
+            ::std::option::Option::Some(metric::Value_type::ExponentialHistogram(..)) => true,
+            _ => false,
+        }
+    }
+
+    // Param is passed by value, moved
+    pub fn set_exponential_histogram(&mut self, v: ExponentialHistogram) {
+        self.value_type = ::std::option::Option::Some(metric::Value_type::ExponentialHistogram(v))
+    }
+
+    // Mutable pointer to the field.
+    pub fn mut_exponential_histogram(&mut self) -> &mut ExponentialHistogram {
+        if let ::std::option::Option::Some(metric::Value_type::ExponentialHistogram(_)) = self.value_type {
+        } else {
+            self.value_type = ::std::option::Option::Some(metric::Value_type::ExponentialHistogram(ExponentialHistogram::new()));
+        }
+        match self.value_type {
+            ::std::option::Option::Some(metric::Value_type::ExponentialHistogram(ref mut v)) => v,
+            _ => panic!(),
+        }
+    }
+
+    // Take field
+    pub fn take_exponential_histogram(&mut self) -> ExponentialHistogram {
+        if self.has_exponential_histogram() {
+            match self.value_type.take() {
+                ::std::option::Option::Some(metric::Value_type::ExponentialHistogram(v)) => v,
+                _ => panic!(),
+            }
+        } else {
+            ExponentialHistogram::new()
+        }
+    }
+
     fn generated_message_descriptor_data() -> ::protobuf::reflect::GeneratedMessageDescriptorData {
-        let mut fields = ::std::vec::Vec::with_capacity(10);
+        let mut fields = ::std::vec::Vec::with_capacity(11);
         let mut oneofs = ::std::vec::Vec::with_capacity(1);
         fields.push(::protobuf::reflect::rt::v2::make_message_field_accessor::<_, MetricId>(
             "id",
@@ -1433,6 +2068,13 @@ impl Metric {
             Metric::bulk_timer,
             Metric::mut_bulk_timer,
             Metric::set_bulk_timer,
+        ));
+        fields.push(::protobuf::reflect::rt::v2::make_oneof_message_has_get_mut_set_accessor::<_, ExponentialHistogram>(
+            "exponential_histogram",
+            Metric::has_exponential_histogram,
+            Metric::exponential_histogram,
+            Metric::mut_exponential_histogram,
+            Metric::set_exponential_histogram,
         ));
         fields.push(::protobuf::reflect::rt::v2::make_message_field_accessor::<_, MetricSource>(
             "metric_source",
@@ -1488,6 +2130,9 @@ impl ::protobuf::Message for Metric {
                 },
                 82 => {
                     self.value_type = ::std::option::Option::Some(metric::Value_type::BulkTimer(is.read_message()?));
+                },
+                90 => {
+                    self.value_type = ::std::option::Option::Some(metric::Value_type::ExponentialHistogram(is.read_message()?));
                 },
                 58 => {
                     ::protobuf::rt::read_singular_message_into_field(is, &mut self.metric_source)?;
@@ -1548,6 +2193,10 @@ impl ::protobuf::Message for Metric {
                     let len = v.compute_size();
                     my_size += 1 + ::protobuf::rt::compute_raw_varint64_size(len) + len;
                 },
+                &metric::Value_type::ExponentialHistogram(ref v) => {
+                    let len = v.compute_size();
+                    my_size += 1 + ::protobuf::rt::compute_raw_varint64_size(len) + len;
+                },
             };
         }
         my_size += ::protobuf::rt::unknown_fields_size(self.special_fields.unknown_fields());
@@ -1588,6 +2237,9 @@ impl ::protobuf::Message for Metric {
                 &metric::Value_type::BulkTimer(ref v) => {
                     ::protobuf::rt::write_message_field_with_cached_size(10, v, os)?;
                 },
+                &metric::Value_type::ExponentialHistogram(ref v) => {
+                    ::protobuf::rt::write_message_field_with_cached_size(11, v, os)?;
+                },
             };
         }
         os.write_unknown_fields(self.special_fields.unknown_fields())?;
@@ -1610,6 +2262,7 @@ impl ::protobuf::Message for Metric {
         self.id.clear();
         self.sample_rate = ::std::option::Option::None;
         self.timestamp = 0;
+        self.value_type = ::std::option::Option::None;
         self.value_type = ::std::option::Option::None;
         self.value_type = ::std::option::Option::None;
         self.value_type = ::std::option::Option::None;
@@ -1666,6 +2319,8 @@ pub mod metric {
         Summary(super::Summary),
         // @@protoc_insertion_point(oneof_field:pulse.internode.v1.Metric.bulk_timer)
         BulkTimer(super::BulkTimer),
+        // @@protoc_insertion_point(oneof_field:pulse.internode.v1.Metric.exponential_histogram)
+        ExponentialHistogram(super::ExponentialHistogram),
     }
 
     impl ::protobuf::Oneof for Value_type {
@@ -2224,6 +2879,8 @@ pub enum MetricType {
     METRIC_TYPE_SUMMARY = 9,
     // @@protoc_insertion_point(enum_value:pulse.internode.v1.MetricType.METRIC_TYPE_BULK_TIMER)
     METRIC_TYPE_BULK_TIMER = 10,
+    // @@protoc_insertion_point(enum_value:pulse.internode.v1.MetricType.METRIC_TYPE_EXPONENTIAL_HISTOGRAM)
+    METRIC_TYPE_EXPONENTIAL_HISTOGRAM = 11,
 }
 
 impl ::protobuf::Enum for MetricType {
@@ -2245,6 +2902,7 @@ impl ::protobuf::Enum for MetricType {
             8 => ::std::option::Option::Some(MetricType::METRIC_TYPE_HISTOGRAM),
             9 => ::std::option::Option::Some(MetricType::METRIC_TYPE_SUMMARY),
             10 => ::std::option::Option::Some(MetricType::METRIC_TYPE_BULK_TIMER),
+            11 => ::std::option::Option::Some(MetricType::METRIC_TYPE_EXPONENTIAL_HISTOGRAM),
             _ => ::std::option::Option::None
         }
     }
@@ -2261,6 +2919,7 @@ impl ::protobuf::Enum for MetricType {
             "METRIC_TYPE_HISTOGRAM" => ::std::option::Option::Some(MetricType::METRIC_TYPE_HISTOGRAM),
             "METRIC_TYPE_SUMMARY" => ::std::option::Option::Some(MetricType::METRIC_TYPE_SUMMARY),
             "METRIC_TYPE_BULK_TIMER" => ::std::option::Option::Some(MetricType::METRIC_TYPE_BULK_TIMER),
+            "METRIC_TYPE_EXPONENTIAL_HISTOGRAM" => ::std::option::Option::Some(MetricType::METRIC_TYPE_EXPONENTIAL_HISTOGRAM),
             _ => ::std::option::Option::None
         }
     }
@@ -2276,6 +2935,7 @@ impl ::protobuf::Enum for MetricType {
         MetricType::METRIC_TYPE_HISTOGRAM,
         MetricType::METRIC_TYPE_SUMMARY,
         MetricType::METRIC_TYPE_BULK_TIMER,
+        MetricType::METRIC_TYPE_EXPONENTIAL_HISTOGRAM,
     ];
 }
 
@@ -2297,6 +2957,7 @@ impl ::protobuf::EnumFull for MetricType {
             MetricType::METRIC_TYPE_HISTOGRAM => 7,
             MetricType::METRIC_TYPE_SUMMARY => 8,
             MetricType::METRIC_TYPE_BULK_TIMER => 9,
+            MetricType::METRIC_TYPE_EXPONENTIAL_HISTOGRAM => 10,
         };
         Self::enum_descriptor().value_by_index(index)
     }
@@ -2325,44 +2986,65 @@ static file_descriptor_proto_data: &'static [u8] = b"\
     ntileR\tquantiles\x12!\n\x0csample_count\x18\x02\x20\x01(\x01R\x0bsample\
     Count\x12\x1d\n\nsample_sum\x18\x03\x20\x01(\x01R\tsampleSum\x1a<\n\x08Q\
     uantile\x12\x1a\n\x08quantile\x18\x01\x20\x01(\x01R\x08quantile\x12\x14\
-    \n\x05value\x18\x02\x20\x01(\x01R\x05value\"\xe3\x01\n\x0cDownstreamId\
-    \x12#\n\x0clocal_origin\x18\x01\x20\x01(\x08H\0R\x0blocalOrigin\x12.\n\
-    \x12unix_domain_socket\x18\x02\x20\x01(\tH\0R\x10unixDomainSocket\x12#\n\
-    \x0cipv4_address\x18\x03\x20\x01(\rH\0R\x0bipv4Address\x12#\n\x0cipv6_ad\
-    dress\x18\x04\x20\x01(\x0cH\0R\x0bipv6Address\x12)\n\x0finflow_provided\
-    \x18\x05\x20\x01(\x0cH\0R\x0einflowProvidedB\t\n\x07id_type\"#\n\tBulkTi\
-    mer\x12\x16\n\x06values\x18\x01\x20\x03(\x01R\x06values\"\xa4\x04\n\x06M\
-    etric\x12,\n\x02id\x18\x01\x20\x01(\x0b2\x1c.pulse.internode.v1.MetricId\
-    R\x02id\x12$\n\x0bsample_rate\x18\x02\x20\x01(\x01H\x01R\nsampleRate\x88\
-    \x01\x01\x12\x1c\n\ttimestamp\x18\x03\x20\x01(\x04R\ttimestamp\x12#\n\
-    \x0csimple_value\x18\x04\x20\x01(\x01H\0R\x0bsimpleValue\x12=\n\thistogr\
-    am\x18\x05\x20\x01(\x0b2\x1d.pulse.internode.v1.HistogramH\0R\thistogram\
-    \x127\n\x07summary\x18\x06\x20\x01(\x0b2\x1b.pulse.internode.v1.SummaryH\
-    \0R\x07summary\x12>\n\nbulk_timer\x18\n\x20\x01(\x0b2\x1d.pulse.internod\
-    e.v1.BulkTimerH\0R\tbulkTimer\x12E\n\rmetric_source\x18\x07\x20\x01(\x0b\
-    2\x20.pulse.internode.v1.MetricSourceR\x0cmetricSource\x12\x1f\n\x0brece\
-    ived_at\x18\x08\x20\x01(\x04R\nreceivedAt\x12E\n\rdownstream_id\x18\t\
-    \x20\x01(\x0b2\x20.pulse.internode.v1.DownstreamIdR\x0cdownstreamIdB\x0c\
-    \n\nvalue_typeB\x0e\n\x0c_sample_rate\"\x83\x01\n\x0cMetricSource\x12E\n\
-    \rwire_protocol\x18\x01\x20\x01(\x0e2\x20.pulse.internode.v1.WireProtoco\
-    lR\x0cwireProtocol\x12\x1f\n\x08original\x18\x02\x20\x01(\x0cH\0R\x08ori\
-    ginal\x88\x01\x01B\x0b\n\t_original\"2\n\x08TagValue\x12\x10\n\x03tag\
-    \x18\x01\x20\x01(\x0cR\x03tag\x12\x14\n\x05value\x18\x02\x20\x01(\x0cR\
-    \x05value\"\xb1\x01\n\x08MetricId\x12\x12\n\x04name\x18\x01\x20\x01(\x0c\
-    R\x04name\x12D\n\x0bmetric_type\x18\x02\x20\x01(\x0e2\x1e.pulse.internod\
-    e.v1.MetricTypeH\0R\nmetricType\x88\x01\x01\x12;\n\ntag_values\x18\x03\
-    \x20\x03(\x0b2\x1c.pulse.internode.v1.TagValueR\ttagValuesB\x0e\n\x0c_me\
-    tric_type*\x91\x01\n\x0cWireProtocol\x12\x1d\n\x19WIRE_PROTOCOL_UNSPECIF\
-    IED\x10\0\x12\x18\n\x14WIRE_PROTOCOL_CARBON\x10\x01\x12\x18\n\x14WIRE_PR\
-    OTOCOL_STATSD\x10\x02\x12\x16\n\x12WIRE_PROTOCOL_PROM\x10\x03\x12\x16\n\
-    \x12WIRE_PROTOCOL_OTLP\x10\x04*\xa9\x02\n\nMetricType\x12\x1b\n\x17METRI\
-    C_TYPE_UNSPECIFIED\x10\0\x12\x1d\n\x19METRIC_TYPE_DELTA_COUNTER\x10\x01\
-    \x12\x20\n\x1cMETRIC_TYPE_ABSOLUTE_COUNTER\x10\x02\x12\x1b\n\x17METRIC_T\
-    YPE_DELTA_GAUGE\x10\x03\x12\x1c\n\x18METRIC_TYPE_DIRECT_GAUGE\x10\x04\
-    \x12\x15\n\x11METRIC_TYPE_GAUGE\x10\x05\x12\x15\n\x11METRIC_TYPE_TIMER\
-    \x10\x07\x12\x19\n\x15METRIC_TYPE_HISTOGRAM\x10\x08\x12\x17\n\x13METRIC_\
-    TYPE_SUMMARY\x10\t\x12\x1a\n\x16METRIC_TYPE_BULK_TIMER\x10\n\"\x04\x08\
-    \x06\x10\x06b\x06proto3\
+    \n\x05value\x18\x02\x20\x01(\x01R\x05value\"\x93\x06\n\x14ExponentialHis\
+    togram\x12\x14\n\x05scale\x18\x01\x20\x01(\x11R\x05scale\x12K\n\x08posit\
+    ive\x18\x02\x20\x03(\x0b2/.pulse.internode.v1.ExponentialHistogram.Bucke\
+    tR\x08positive\x12K\n\x08negative\x18\x03\x20\x03(\x0b2/.pulse.internode\
+    .v1.ExponentialHistogram.BucketR\x08negative\x12\x14\n\x05count\x18\x04\
+    \x20\x01(\x04R\x05count\x12\x1d\n\nzero_count\x18\x05\x20\x01(\x04R\tzer\
+    oCount\x12%\n\x0ezero_threshold\x18\x06\x20\x01(\x01R\rzeroThreshold\x12\
+    \x15\n\x03sum\x18\x07\x20\x01(\x01H\0R\x03sum\x88\x01\x01\x12\x15\n\x03m\
+    in\x18\x08\x20\x01(\x01H\x01R\x03min\x88\x01\x01\x12\x15\n\x03max\x18\t\
+    \x20\x01(\x01H\x02R\x03max\x88\x01\x01\x12$\n\x0etime_unix_nano\x18\n\
+    \x20\x01(\x04R\x0ctimeUnixNano\x124\n\x14start_time_unix_nano\x18\x0b\
+    \x20\x01(\x04H\x03R\x11startTimeUnixNano\x88\x01\x01\x12\x14\n\x05delta\
+    \x18\x0c\x20\x01(\x08R\x05delta\x12\x14\n\x05stale\x18\r\x20\x01(\x08R\
+    \x05stale\x12Q\n\nreset_hint\x18\x0e\x20\x01(\x0e22.pulse.internode.v1.E\
+    xponentialHistogram.ResetHintR\tresetHint\x12\x1c\n\texemplars\x18\x0f\
+    \x20\x03(\x0cR\texemplars\x1a4\n\x06Bucket\x12\x14\n\x05index\x18\x01\
+    \x20\x01(\x11R\x05index\x12\x14\n\x05count\x18\x02\x20\x01(\x04R\x05coun\
+    t\"J\n\tResetHint\x12\x16\n\x12RESET_HINT_UNKNOWN\x10\0\x12\x12\n\x0eRES\
+    ET_HINT_YES\x10\x01\x12\x11\n\rRESET_HINT_NO\x10\x02B\x06\n\x04_sumB\x06\
+    \n\x04_minB\x06\n\x04_maxB\x17\n\x15_start_time_unix_nano\"\xe3\x01\n\
+    \x0cDownstreamId\x12#\n\x0clocal_origin\x18\x01\x20\x01(\x08H\0R\x0bloca\
+    lOrigin\x12.\n\x12unix_domain_socket\x18\x02\x20\x01(\tH\0R\x10unixDomai\
+    nSocket\x12#\n\x0cipv4_address\x18\x03\x20\x01(\rH\0R\x0bipv4Address\x12\
+    #\n\x0cipv6_address\x18\x04\x20\x01(\x0cH\0R\x0bipv6Address\x12)\n\x0fin\
+    flow_provided\x18\x05\x20\x01(\x0cH\0R\x0einflowProvidedB\t\n\x07id_type\
+    \"#\n\tBulkTimer\x12\x16\n\x06values\x18\x01\x20\x03(\x01R\x06values\"\
+    \x85\x05\n\x06Metric\x12,\n\x02id\x18\x01\x20\x01(\x0b2\x1c.pulse.intern\
+    ode.v1.MetricIdR\x02id\x12$\n\x0bsample_rate\x18\x02\x20\x01(\x01H\x01R\
+    \nsampleRate\x88\x01\x01\x12\x1c\n\ttimestamp\x18\x03\x20\x01(\x04R\ttim\
+    estamp\x12#\n\x0csimple_value\x18\x04\x20\x01(\x01H\0R\x0bsimpleValue\
+    \x12=\n\thistogram\x18\x05\x20\x01(\x0b2\x1d.pulse.internode.v1.Histogra\
+    mH\0R\thistogram\x127\n\x07summary\x18\x06\x20\x01(\x0b2\x1b.pulse.inter\
+    node.v1.SummaryH\0R\x07summary\x12>\n\nbulk_timer\x18\n\x20\x01(\x0b2\
+    \x1d.pulse.internode.v1.BulkTimerH\0R\tbulkTimer\x12_\n\x15exponential_h\
+    istogram\x18\x0b\x20\x01(\x0b2(.pulse.internode.v1.ExponentialHistogramH\
+    \0R\x14exponentialHistogram\x12E\n\rmetric_source\x18\x07\x20\x01(\x0b2\
+    \x20.pulse.internode.v1.MetricSourceR\x0cmetricSource\x12\x1f\n\x0brecei\
+    ved_at\x18\x08\x20\x01(\x04R\nreceivedAt\x12E\n\rdownstream_id\x18\t\x20\
+    \x01(\x0b2\x20.pulse.internode.v1.DownstreamIdR\x0cdownstreamIdB\x0c\n\n\
+    value_typeB\x0e\n\x0c_sample_rate\"\x83\x01\n\x0cMetricSource\x12E\n\rwi\
+    re_protocol\x18\x01\x20\x01(\x0e2\x20.pulse.internode.v1.WireProtocolR\
+    \x0cwireProtocol\x12\x1f\n\x08original\x18\x02\x20\x01(\x0cH\0R\x08origi\
+    nal\x88\x01\x01B\x0b\n\t_original\"2\n\x08TagValue\x12\x10\n\x03tag\x18\
+    \x01\x20\x01(\x0cR\x03tag\x12\x14\n\x05value\x18\x02\x20\x01(\x0cR\x05va\
+    lue\"\xb1\x01\n\x08MetricId\x12\x12\n\x04name\x18\x01\x20\x01(\x0cR\x04n\
+    ame\x12D\n\x0bmetric_type\x18\x02\x20\x01(\x0e2\x1e.pulse.internode.v1.M\
+    etricTypeH\0R\nmetricType\x88\x01\x01\x12;\n\ntag_values\x18\x03\x20\x03\
+    (\x0b2\x1c.pulse.internode.v1.TagValueR\ttagValuesB\x0e\n\x0c_metric_typ\
+    e*\x91\x01\n\x0cWireProtocol\x12\x1d\n\x19WIRE_PROTOCOL_UNSPECIFIED\x10\
+    \0\x12\x18\n\x14WIRE_PROTOCOL_CARBON\x10\x01\x12\x18\n\x14WIRE_PROTOCOL_\
+    STATSD\x10\x02\x12\x16\n\x12WIRE_PROTOCOL_PROM\x10\x03\x12\x16\n\x12WIRE\
+    _PROTOCOL_OTLP\x10\x04*\xd0\x02\n\nMetricType\x12\x1b\n\x17METRIC_TYPE_U\
+    NSPECIFIED\x10\0\x12\x1d\n\x19METRIC_TYPE_DELTA_COUNTER\x10\x01\x12\x20\
+    \n\x1cMETRIC_TYPE_ABSOLUTE_COUNTER\x10\x02\x12\x1b\n\x17METRIC_TYPE_DELT\
+    A_GAUGE\x10\x03\x12\x1c\n\x18METRIC_TYPE_DIRECT_GAUGE\x10\x04\x12\x15\n\
+    \x11METRIC_TYPE_GAUGE\x10\x05\x12\x15\n\x11METRIC_TYPE_TIMER\x10\x07\x12\
+    \x19\n\x15METRIC_TYPE_HISTOGRAM\x10\x08\x12\x17\n\x13METRIC_TYPE_SUMMARY\
+    \x10\t\x12\x1a\n\x16METRIC_TYPE_BULK_TIMER\x10\n\x12%\n!METRIC_TYPE_EXPO\
+    NENTIAL_HISTOGRAM\x10\x0b\"\x04\x08\x06\x10\x06b\x06proto3\
 ";
 
 /// `FileDescriptorProto` object which was a source for this generated file
@@ -2380,9 +3062,10 @@ pub fn file_descriptor() -> &'static ::protobuf::reflect::FileDescriptor {
     file_descriptor.get(|| {
         let generated_file_descriptor = generated_file_descriptor_lazy.get(|| {
             let mut deps = ::std::vec::Vec::with_capacity(0);
-            let mut messages = ::std::vec::Vec::with_capacity(10);
+            let mut messages = ::std::vec::Vec::with_capacity(12);
             messages.push(Histogram::generated_message_descriptor_data());
             messages.push(Summary::generated_message_descriptor_data());
+            messages.push(ExponentialHistogram::generated_message_descriptor_data());
             messages.push(DownstreamId::generated_message_descriptor_data());
             messages.push(BulkTimer::generated_message_descriptor_data());
             messages.push(Metric::generated_message_descriptor_data());
@@ -2391,9 +3074,11 @@ pub fn file_descriptor() -> &'static ::protobuf::reflect::FileDescriptor {
             messages.push(MetricId::generated_message_descriptor_data());
             messages.push(histogram::Bucket::generated_message_descriptor_data());
             messages.push(summary::Quantile::generated_message_descriptor_data());
-            let mut enums = ::std::vec::Vec::with_capacity(2);
+            messages.push(exponential_histogram::Bucket::generated_message_descriptor_data());
+            let mut enums = ::std::vec::Vec::with_capacity(3);
             enums.push(WireProtocol::generated_enum_descriptor_data());
             enums.push(MetricType::generated_enum_descriptor_data());
+            enums.push(exponential_histogram::ResetHint::generated_enum_descriptor_data());
             ::protobuf::reflect::GeneratedFileDescriptor::new_generated(
                 file_descriptor_proto(),
                 deps,

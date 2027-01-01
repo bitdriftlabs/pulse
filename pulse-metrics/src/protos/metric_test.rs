@@ -48,6 +48,7 @@ pub mod arbitraries {
       Some(MetricType::Gauge) => "foo.bar.g",
       Some(
         MetricType::Histogram
+        | MetricType::ExponentialHistogram
         | MetricType::Summary
         | MetricType::Counter(CounterType::Absolute)
         | MetricType::BulkTimer,

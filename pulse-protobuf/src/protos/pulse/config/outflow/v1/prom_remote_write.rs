@@ -63,6 +63,8 @@ pub struct PromRemoteWriteClientConfig {
     pub lyft_specific_config: ::protobuf::MessageField<prom_remote_write_client_config::LyftSpecificConfig>,
     // @@protoc_insertion_point(field:pulse.config.outflow.v1.PromRemoteWriteClientConfig.pool_idle_timeout)
     pub pool_idle_timeout: ::protobuf::MessageField<::protobuf::well_known_types::duration::Duration>,
+    // @@protoc_insertion_point(field:pulse.config.outflow.v1.PromRemoteWriteClientConfig.native_histogram_limits)
+    pub native_histogram_limits: ::protobuf::MessageField<prom_remote_write_client_config::NativeHistogramLimits>,
     // special fields
     // @@protoc_insertion_point(special_field:pulse.config.outflow.v1.PromRemoteWriteClientConfig.special_fields)
     pub special_fields: ::protobuf::SpecialFields,
@@ -80,7 +82,7 @@ impl PromRemoteWriteClientConfig {
     }
 
     fn generated_message_descriptor_data() -> ::protobuf::reflect::GeneratedMessageDescriptorData {
-        let mut fields = ::std::vec::Vec::with_capacity(14);
+        let mut fields = ::std::vec::Vec::with_capacity(15);
         let mut oneofs = ::std::vec::Vec::with_capacity(0);
         fields.push(::protobuf::reflect::rt::v2::make_simpler_field_accessor::<_, _>(
             "send_to",
@@ -152,6 +154,11 @@ impl PromRemoteWriteClientConfig {
             |m: &PromRemoteWriteClientConfig| { &m.pool_idle_timeout },
             |m: &mut PromRemoteWriteClientConfig| { &mut m.pool_idle_timeout },
         ));
+        fields.push(::protobuf::reflect::rt::v2::make_message_field_accessor::<_, prom_remote_write_client_config::NativeHistogramLimits>(
+            "native_histogram_limits",
+            |m: &PromRemoteWriteClientConfig| { &m.native_histogram_limits },
+            |m: &mut PromRemoteWriteClientConfig| { &mut m.native_histogram_limits },
+        ));
         ::protobuf::reflect::GeneratedMessageDescriptorData::new_2::<PromRemoteWriteClientConfig>(
             "PromRemoteWriteClientConfig",
             fields,
@@ -211,6 +218,9 @@ impl ::protobuf::Message for PromRemoteWriteClientConfig {
                 },
                 98 => {
                     ::protobuf::rt::read_singular_message_into_field(is, &mut self.pool_idle_timeout)?;
+                },
+                122 => {
+                    ::protobuf::rt::read_singular_message_into_field(is, &mut self.native_histogram_limits)?;
                 },
                 tag => {
                     ::protobuf::rt::read_unknown_or_skip_group(tag, is, self.special_fields.mut_unknown_fields())?;
@@ -274,6 +284,10 @@ impl ::protobuf::Message for PromRemoteWriteClientConfig {
             let len = v.compute_size();
             my_size += 1 + ::protobuf::rt::compute_raw_varint64_size(len) + len;
         }
+        if let Some(v) = self.native_histogram_limits.as_ref() {
+            let len = v.compute_size();
+            my_size += 1 + ::protobuf::rt::compute_raw_varint64_size(len) + len;
+        }
         my_size += ::protobuf::rt::unknown_fields_size(self.special_fields.unknown_fields());
         self.special_fields.cached_size().set(my_size as u32);
         my_size
@@ -322,6 +336,9 @@ impl ::protobuf::Message for PromRemoteWriteClientConfig {
         if let Some(v) = self.pool_idle_timeout.as_ref() {
             ::protobuf::rt::write_message_field_with_cached_size(12, v, os)?;
         }
+        if let Some(v) = self.native_histogram_limits.as_ref() {
+            ::protobuf::rt::write_message_field_with_cached_size(15, v, os)?;
+        }
         os.write_unknown_fields(self.special_fields.unknown_fields())?;
         ::std::result::Result::Ok(())
     }
@@ -353,6 +370,7 @@ impl ::protobuf::Message for PromRemoteWriteClientConfig {
         self.retry_policy.clear();
         self.lyft_specific_config.clear();
         self.pool_idle_timeout.clear();
+        self.native_histogram_limits.clear();
         self.special_fields.clear();
     }
 
@@ -372,6 +390,7 @@ impl ::protobuf::Message for PromRemoteWriteClientConfig {
             retry_policy: ::protobuf::MessageField::none(),
             lyft_specific_config: ::protobuf::MessageField::none(),
             pool_idle_timeout: ::protobuf::MessageField::none(),
+            native_histogram_limits: ::protobuf::MessageField::none(),
             special_fields: ::protobuf::SpecialFields::new(),
         };
         &instance
@@ -397,6 +416,164 @@ impl ::protobuf::reflect::ProtobufValue for PromRemoteWriteClientConfig {
 
 /// Nested message and enums of message `PromRemoteWriteClientConfig`
 pub mod prom_remote_write_client_config {
+    // @@protoc_insertion_point(message:pulse.config.outflow.v1.PromRemoteWriteClientConfig.NativeHistogramLimits)
+    #[derive(PartialEq,Clone,Default,Debug)]
+    pub struct NativeHistogramLimits {
+        // message fields
+        // @@protoc_insertion_point(field:pulse.config.outflow.v1.PromRemoteWriteClientConfig.NativeHistogramLimits.max_schema)
+        pub max_schema: ::std::option::Option<i32>,
+        // @@protoc_insertion_point(field:pulse.config.outflow.v1.PromRemoteWriteClientConfig.NativeHistogramLimits.max_populated_buckets)
+        pub max_populated_buckets: ::std::option::Option<u32>,
+        // @@protoc_insertion_point(field:pulse.config.outflow.v1.PromRemoteWriteClientConfig.NativeHistogramLimits.max_encoded_sample_bytes)
+        pub max_encoded_sample_bytes: ::std::option::Option<u32>,
+        // special fields
+        // @@protoc_insertion_point(special_field:pulse.config.outflow.v1.PromRemoteWriteClientConfig.NativeHistogramLimits.special_fields)
+        pub special_fields: ::protobuf::SpecialFields,
+    }
+
+    impl<'a> ::std::default::Default for &'a NativeHistogramLimits {
+        fn default() -> &'a NativeHistogramLimits {
+            <NativeHistogramLimits as ::protobuf::Message>::default_instance()
+        }
+    }
+
+    impl NativeHistogramLimits {
+        pub fn new() -> NativeHistogramLimits {
+            ::std::default::Default::default()
+        }
+
+        pub(in super) fn generated_message_descriptor_data() -> ::protobuf::reflect::GeneratedMessageDescriptorData {
+            let mut fields = ::std::vec::Vec::with_capacity(3);
+            let mut oneofs = ::std::vec::Vec::with_capacity(0);
+            fields.push(::protobuf::reflect::rt::v2::make_option_accessor::<_, _>(
+                "max_schema",
+                |m: &NativeHistogramLimits| { &m.max_schema },
+                |m: &mut NativeHistogramLimits| { &mut m.max_schema },
+            ));
+            fields.push(::protobuf::reflect::rt::v2::make_option_accessor::<_, _>(
+                "max_populated_buckets",
+                |m: &NativeHistogramLimits| { &m.max_populated_buckets },
+                |m: &mut NativeHistogramLimits| { &mut m.max_populated_buckets },
+            ));
+            fields.push(::protobuf::reflect::rt::v2::make_option_accessor::<_, _>(
+                "max_encoded_sample_bytes",
+                |m: &NativeHistogramLimits| { &m.max_encoded_sample_bytes },
+                |m: &mut NativeHistogramLimits| { &mut m.max_encoded_sample_bytes },
+            ));
+            ::protobuf::reflect::GeneratedMessageDescriptorData::new_2::<NativeHistogramLimits>(
+                "PromRemoteWriteClientConfig.NativeHistogramLimits",
+                fields,
+                oneofs,
+            )
+        }
+    }
+
+    impl ::protobuf::Message for NativeHistogramLimits {
+        const NAME: &'static str = "NativeHistogramLimits";
+
+        fn is_initialized(&self) -> bool {
+            true
+        }
+
+        fn merge_from(&mut self, is: &mut ::protobuf::CodedInputStream<'_>) -> ::protobuf::Result<()> {
+            while let Some(tag) = is.read_raw_tag_or_eof()? {
+                match tag {
+                    8 => {
+                        self.max_schema = ::std::option::Option::Some(is.read_int32()?);
+                    },
+                    16 => {
+                        self.max_populated_buckets = ::std::option::Option::Some(is.read_uint32()?);
+                    },
+                    24 => {
+                        self.max_encoded_sample_bytes = ::std::option::Option::Some(is.read_uint32()?);
+                    },
+                    tag => {
+                        ::protobuf::rt::read_unknown_or_skip_group(tag, is, self.special_fields.mut_unknown_fields())?;
+                    },
+                };
+            }
+            ::std::result::Result::Ok(())
+        }
+
+        // Compute sizes of nested messages
+        #[allow(unused_variables)]
+        fn compute_size(&self) -> u64 {
+            let mut my_size = 0;
+            if let Some(v) = self.max_schema {
+                my_size += ::protobuf::rt::int32_size(1, v);
+            }
+            if let Some(v) = self.max_populated_buckets {
+                my_size += ::protobuf::rt::uint32_size(2, v);
+            }
+            if let Some(v) = self.max_encoded_sample_bytes {
+                my_size += ::protobuf::rt::uint32_size(3, v);
+            }
+            my_size += ::protobuf::rt::unknown_fields_size(self.special_fields.unknown_fields());
+            self.special_fields.cached_size().set(my_size as u32);
+            my_size
+        }
+
+        fn write_to_with_cached_sizes(&self, os: &mut ::protobuf::CodedOutputStream<'_>) -> ::protobuf::Result<()> {
+            if let Some(v) = self.max_schema {
+                os.write_int32(1, v)?;
+            }
+            if let Some(v) = self.max_populated_buckets {
+                os.write_uint32(2, v)?;
+            }
+            if let Some(v) = self.max_encoded_sample_bytes {
+                os.write_uint32(3, v)?;
+            }
+            os.write_unknown_fields(self.special_fields.unknown_fields())?;
+            ::std::result::Result::Ok(())
+        }
+
+        fn special_fields(&self) -> &::protobuf::SpecialFields {
+            &self.special_fields
+        }
+
+        fn mut_special_fields(&mut self) -> &mut ::protobuf::SpecialFields {
+            &mut self.special_fields
+        }
+
+        fn new() -> NativeHistogramLimits {
+            NativeHistogramLimits::new()
+        }
+
+        fn clear(&mut self) {
+            self.max_schema = ::std::option::Option::None;
+            self.max_populated_buckets = ::std::option::Option::None;
+            self.max_encoded_sample_bytes = ::std::option::Option::None;
+            self.special_fields.clear();
+        }
+
+        fn default_instance() -> &'static NativeHistogramLimits {
+            static instance: NativeHistogramLimits = NativeHistogramLimits {
+                max_schema: ::std::option::Option::None,
+                max_populated_buckets: ::std::option::Option::None,
+                max_encoded_sample_bytes: ::std::option::Option::None,
+                special_fields: ::protobuf::SpecialFields::new(),
+            };
+            &instance
+        }
+    }
+
+    impl ::protobuf::MessageFull for NativeHistogramLimits {
+        fn descriptor() -> ::protobuf::reflect::MessageDescriptor {
+            static descriptor: ::protobuf::rt::Lazy<::protobuf::reflect::MessageDescriptor> = ::protobuf::rt::Lazy::new();
+            descriptor.get(|| super::file_descriptor().message_by_package_relative_name("PromRemoteWriteClientConfig.NativeHistogramLimits").unwrap()).clone()
+        }
+    }
+
+    impl ::std::fmt::Display for NativeHistogramLimits {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            ::protobuf::text_format::fmt(self, f)
+        }
+    }
+
+    impl ::protobuf::reflect::ProtobufValue for NativeHistogramLimits {
+        type RuntimeType = ::protobuf::reflect::rt::RuntimeTypeMessage<Self>;
+    }
+
     // @@protoc_insertion_point(message:pulse.config.outflow.v1.PromRemoteWriteClientConfig.LyftSpecificConfig)
     #[derive(PartialEq,Clone,Default,Debug)]
     pub struct LyftSpecificConfig {
@@ -561,7 +738,7 @@ static file_descriptor_proto_data: &'static [u8] = b"\
     utflow.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\"pulse/config/common\
     /v1/retry.proto\x1a,pulse/config/outflow/v1/outflow_common.proto\x1a*pul\
     se/config/outflow/v1/queue_policy.proto\x1a\x17validate/validate.proto\"\
-    \xb5\n\n\x1bPromRemoteWriteClientConfig\x12\x20\n\x07send_to\x18\x01\x20\
+    \xdb\r\n\x1bPromRemoteWriteClientConfig\x12\x20\n\x07send_to\x18\x01\x20\
     \x01(\tR\x06sendToB\x07\xfaB\x04r\x02\x10\x01\x12L\n\x0frequest_timeout\
     \x18\x02\x20\x01(\x0b2\x19.google.protobuf.DurationR\x0erequestTimeoutB\
     \x08\xfaB\x05\xaa\x01\x02*\0\x12L\n\x0fconnect_timeout\x18\x0e\x20\x01(\
@@ -580,15 +757,24 @@ static file_descriptor_proto_data: &'static [u8] = b"\
     icy\x12y\n\x14lyft_specific_config\x18\x0b\x20\x01(\x0b2G.pulse.config.o\
     utflow.v1.PromRemoteWriteClientConfig.LyftSpecificConfigR\x12lyftSpecifi\
     cConfig\x12E\n\x11pool_idle_timeout\x18\x0c\x20\x01(\x0b2\x19.google.pro\
-    tobuf.DurationR\x0fpoolIdleTimeout\x1a\xb9\x02\n\x12LyftSpecificConfig\
-    \x12=\n\x16general_storage_policy\x18\x01\x20\x01(\tR\x14generalStorageP\
-    olicyB\x07\xfaB\x04r\x02\x10\x01\x12J\n\x1finstance_metrics_storage_poli\
-    cy\x18\x02\x20\x01(\tH\0R\x1cinstanceMetricsStoragePolicy\x88\x01\x01\
-    \x12N\n!cloudwatch_metrics_storage_policy\x18\x03\x20\x01(\tH\x01R\x1ecl\
-    oudwatchMetricsStoragePolicy\x88\x01\x01B\"\n\x20_instance_metrics_stora\
-    ge_policyB$\n\"_cloudwatch_metrics_storage_policyB\x10\n\x0e_max_in_flig\
-    htB\x14\n\x12_batch_max_samplesB\x11\n\x0f_batch_max_sizeB\x16\n\x14_con\
-    vert_metric_nameb\x06proto3\
+    tobuf.DurationR\x0fpoolIdleTimeout\x12\x82\x01\n\x17native_histogram_lim\
+    its\x18\x0f\x20\x01(\x0b2J.pulse.config.outflow.v1.PromRemoteWriteClient\
+    Config.NativeHistogramLimitsR\x15nativeHistogramLimits\x1a\x9e\x02\n\x15\
+    NativeHistogramLimits\x126\n\nmax_schema\x18\x01\x20\x01(\x05H\0R\tmaxSc\
+    hemaB\x12\xfaB\x0f\x1a\r\x18\x08(\xfc\xff\xff\xff\xff\xff\xff\xff\xff\
+    \x01\x88\x01\x01\x12@\n\x15max_populated_buckets\x18\x02\x20\x01(\rH\x01\
+    R\x13maxPopulatedBucketsB\x07\xfaB\x04*\x02\x20\0\x88\x01\x01\x12E\n\x18\
+    max_encoded_sample_bytes\x18\x03\x20\x01(\rH\x02R\x15maxEncodedSampleByt\
+    esB\x07\xfaB\x04*\x02\x20\0\x88\x01\x01B\r\n\x0b_max_schemaB\x18\n\x16_m\
+    ax_populated_bucketsB\x1b\n\x19_max_encoded_sample_bytes\x1a\xb9\x02\n\
+    \x12LyftSpecificConfig\x12=\n\x16general_storage_policy\x18\x01\x20\x01(\
+    \tR\x14generalStoragePolicyB\x07\xfaB\x04r\x02\x10\x01\x12J\n\x1finstanc\
+    e_metrics_storage_policy\x18\x02\x20\x01(\tH\0R\x1cinstanceMetricsStorag\
+    ePolicy\x88\x01\x01\x12N\n!cloudwatch_metrics_storage_policy\x18\x03\x20\
+    \x01(\tH\x01R\x1ecloudwatchMetricsStoragePolicy\x88\x01\x01B\"\n\x20_ins\
+    tance_metrics_storage_policyB$\n\"_cloudwatch_metrics_storage_policyB\
+    \x10\n\x0e_max_in_flightB\x14\n\x12_batch_max_samplesB\x11\n\x0f_batch_m\
+    ax_sizeB\x16\n\x14_convert_metric_nameb\x06proto3\
 ";
 
 /// `FileDescriptorProto` object which was a source for this generated file
@@ -611,8 +797,9 @@ pub fn file_descriptor() -> &'static ::protobuf::reflect::FileDescriptor {
             deps.push(super::outflow_common::file_descriptor().clone());
             deps.push(super::queue_policy::file_descriptor().clone());
             deps.push(super::validate::file_descriptor().clone());
-            let mut messages = ::std::vec::Vec::with_capacity(2);
+            let mut messages = ::std::vec::Vec::with_capacity(3);
             messages.push(PromRemoteWriteClientConfig::generated_message_descriptor_data());
+            messages.push(prom_remote_write_client_config::NativeHistogramLimits::generated_message_descriptor_data());
             messages.push(prom_remote_write_client_config::LyftSpecificConfig::generated_message_descriptor_data());
             let mut enums = ::std::vec::Vec::with_capacity(0);
             ::protobuf::reflect::GeneratedFileDescriptor::new_generated(

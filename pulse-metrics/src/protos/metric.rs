@@ -20,8 +20,11 @@ use super::statsd::to_statsd_line;
 use crate::pipeline::metric_cache::{CachedMetric, MetricCache};
 pub use bd_otlp_metrics::{
   CounterType,
+  ExponentialBucket,
+  ExponentialHistogramData,
   HistogramBucket,
   HistogramData,
+  HistogramResetHint,
   Metric,
   MetricId,
   MetricType,
