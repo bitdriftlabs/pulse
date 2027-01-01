@@ -116,7 +116,7 @@ fn parse_carbon_line(input: &bytes::Bytes) -> Result<(&[u8], Metric), metric::Pa
   )
     .parse(bytes)
     .map_err(|_| metric::ParseError::Generic)?;
-  let tags = tags.map(|(_, tags)| tags).unwrap_or_default();
+  let tags = tags.map_or_default(|(_, tags)| tags);
   let id = MetricId::new(input.slice_ref(metric), None, tags, false)?;
 
   Ok((

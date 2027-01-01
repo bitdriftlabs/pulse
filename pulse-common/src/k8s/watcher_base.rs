@@ -6,15 +6,14 @@
 // https://polyformproject.org/licenses/strict/1.0.0.txt
 
 use async_trait::async_trait;
-use backoff::backoff::Backoff;
-use backoff::{ExponentialBackoff, ExponentialBackoffBuilder};
+use bd_backoff::{ExponentialBackoff, ExponentialBackoffBuilder, InfiniteBackoff};
 use bd_shutdown::ComponentShutdown;
 use futures_util::{TryStreamExt, pin_mut};
 use kube::runtime::watcher::{self, ListSemantic};
 use kube::{Api, Resource};
 use serde::de::DeserializeOwned;
 use std::fmt::Debug;
-use time::ext::NumericalStdDuration;
+use time::ext::NumericalDuration;
 use tokio::sync::oneshot;
 
 #[async_trait]
@@ -100,10 +99,9 @@ impl WatcherBase {
     // This matches the k8s client which says that it matches the Go client. This is done manually
     // as there appears to be a bug in the k8s client where it keeps resetting if the failure is
     // during initial sync.
-    ExponentialBackoffBuilder::new()
-      .with_initial_interval(800.std_milliseconds())
-      .with_max_interval(30.std_seconds())
-      .with_max_elapsed_time(None)
+    ExponentialBackoffBuilder::new_infinite()
+      .with_initial_interval(800.milliseconds())
+      .with_max_interval(30.seconds())
       .with_multiplier(2.0)
       .build()
   }
@@ -126,7 +124,7 @@ impl WatcherBase {
       Ok(None) => None,
       Err(e) => {
         log::warn!("Error watching resource, backing off: {e}");
-        tokio::time::sleep(backoff.next_backoff().unwrap()).await;
+        tokio::time::sleep(backoff.next_backoff().unsigned_abs()).await;
         None
       },
     }

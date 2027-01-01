@@ -917,7 +917,7 @@ impl LockedPerMetricAggregationState {
       },
       Some(MetricType::BulkTimer) => {
         // Empty is blocked at inflow.
-        debug_assert!(!sample.metric().value.to_bulk_timer().is_empty());
+        debug_assert_ne!(sample.metric().value.to_bulk_timer().len(), 0);
         for value in sample.metric().value.to_bulk_timer() {
           Self::update_timer(
             config,

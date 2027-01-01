@@ -6,7 +6,9 @@
 // https://polyformproject.org/licenses/strict/1.0.0.txt
 
 use crate::clients::retry::make_retry;
+use crate::test::ZeroBackoff;
 use anyhow::anyhow;
+use bd_otlp_metrics::RetryError;
 use futures::poll;
 use matches::assert_matches;
 use pulse_protobuf::protos::pulse::config::common::v1::retry::RetryPolicy;
@@ -23,8 +25,8 @@ async fn retry() {
   // Successful request.
   retry
     .retry_notify(
-      backoff::backoff::Zero {},
-      || async { Ok::<_, backoff::Error<anyhow::Error>>(()) },
+      &mut ZeroBackoff,
+      || async { Ok::<_, RetryError<anyhow::Error>>(()) },
       || unreachable!(),
     )
     .await
@@ -35,12 +37,15 @@ async fn retry() {
   let mut retries = 0;
   retry
     .retry_notify(
-      backoff::backoff::Zero {},
+      &mut ZeroBackoff,
       || async {
         if 0 == calls.fetch_add(1, Ordering::Relaxed) {
-          Err(backoff::Error::transient(anyhow!("error")))
+          Err(RetryError::Transient {
+            err: anyhow!("error"),
+            retry_after: None,
+          })
         } else {
-          Ok::<_, backoff::Error<anyhow::Error>>(())
+          Ok::<_, RetryError<anyhow::Error>>(())
         }
       },
       || retries += 1,
@@ -62,10 +67,13 @@ async fn max_retries() {
   let calls = Arc::new(AtomicU64::default());
   retry
     .retry_notify(
-      backoff::backoff::Zero {},
+      &mut ZeroBackoff,
       || async {
         calls.fetch_add(1, Ordering::Relaxed);
-        Err::<(), _>(backoff::Error::transient(anyhow!("error")))
+        Err::<(), _>(RetryError::Transient {
+          err: anyhow!("error"),
+          retry_after: None,
+        })
       },
       || unreachable!(),
     )
@@ -82,11 +90,15 @@ async fn over_budget() {
   let calls = Arc::new(AtomicU64::default());
   let retries = Arc::new(AtomicU64::default());
   let notify = Arc::new(Notify::new());
+  let mut backoff = ZeroBackoff;
   let request1_future = retry.retry_notify(
-    backoff::backoff::Zero {},
+    &mut backoff,
     || async {
       if 0 == calls.fetch_add(1, Ordering::Relaxed) {
-        Err(backoff::Error::transient(anyhow!("error")))
+        Err(RetryError::Transient {
+          err: anyhow!("error"),
+          retry_after: None,
+        })
       } else {
         notify.notified().await;
         Ok(1)
@@ -103,8 +115,13 @@ async fn over_budget() {
   // This request should not be able to retry because it is over budget.
   retry
     .retry_notify(
-      backoff::backoff::Zero {},
-      || async { Err::<u64, _>(backoff::Error::transient(anyhow!("error"))) },
+      &mut ZeroBackoff,
+      || async {
+        Err::<u64, _>(RetryError::Transient {
+          err: anyhow!("error"),
+          retry_after: None,
+        })
+      },
       || unreachable!(),
     )
     .await
@@ -119,12 +136,15 @@ async fn over_budget() {
   let mut retries = 0;
   retry
     .retry_notify(
-      backoff::backoff::Zero {},
+      &mut ZeroBackoff,
       || async {
         if 0 == calls.fetch_add(1, Ordering::Relaxed) {
-          Err(backoff::Error::transient(anyhow!("error")))
+          Err(RetryError::Transient {
+            err: anyhow!("error"),
+            retry_after: None,
+          })
         } else {
-          Ok::<_, backoff::Error<anyhow::Error>>(())
+          Ok::<_, RetryError<anyhow::Error>>(())
         }
       },
       || retries += 1,

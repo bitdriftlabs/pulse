@@ -29,9 +29,7 @@ pub fn global_initialize() {
 
   SwapLogger::initialize();
 
-  rustls::crypto::aws_lc_rs::default_provider()
-    .install_default()
-    .unwrap();
+  bd_tls::crypto_provider().unwrap();
 
   // We don't control the environment where the proxy is run so for now just force LOG_PANIC on
   // release builds.

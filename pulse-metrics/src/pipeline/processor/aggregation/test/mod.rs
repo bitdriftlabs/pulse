@@ -199,9 +199,7 @@ impl Helper {
       .into(),
       flush_interval: flush_interval.unwrap_or_else(|| 1.minutes()).into_proto(),
       enable_last_aggregation_admin_endpoint,
-      post_flush_send_jitter: flush_jitter
-        .map(bd_time::ToProtoDuration::into_proto)
-        .unwrap_or_default(),
+      post_flush_send_jitter: flush_jitter.map_or_default(ToProtoDuration::into_proto),
       emit_prometheus_stale_markers,
       ..Default::default()
     };

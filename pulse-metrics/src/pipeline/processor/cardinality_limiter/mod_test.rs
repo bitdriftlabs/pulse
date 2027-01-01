@@ -88,7 +88,7 @@ async fn all_per_pod() {
     .expect_send()
     .times(1)
     .returning(|metrics| {
-      assert!(metrics.is_empty());
+      assert_eq!(metrics.len(), 0, "{metrics:?}");
     });
   processor
     .clone()
@@ -241,7 +241,7 @@ async fn all_global() {
     .expect_send()
     .times(1)
     .returning(|metrics| {
-      assert!(metrics.is_empty());
+      assert_eq!(metrics.len(), 0, "{metrics:?}");
     });
   processor
     .clone()

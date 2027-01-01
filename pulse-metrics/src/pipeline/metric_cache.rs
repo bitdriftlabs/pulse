@@ -230,10 +230,10 @@ impl MetricKey {
     // 2 bytes for the number of tags, followed by the tags.
     let tag_len: usize = 2
       + metric_id
-      .tags()
-      .iter()
-      .map(|t| t.tag.len() + t.value.len() + 4) // 2 byte length for each.
-      .sum::<usize>();
+        .tags()
+        .iter()
+        .map(|t| t.tag.len() + t.value.len() + 4) // 2 byte length for each.
+        .sum::<usize>();
     // 2 bytes for the name length, the name, 1 byte for the type, followed by the tags.
     let len = 2 + metric_id.name().len() + 1 + tag_len;
 

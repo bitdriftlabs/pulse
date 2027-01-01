@@ -22,6 +22,8 @@ use crate::protos::metric::{
   ParsedMetric,
   TagValue,
 };
+#[cfg(test)]
+use bd_backoff::InfiniteBackoff;
 use bd_server_stats::stats::Collector;
 use bd_server_stats::test::util::stats::Helper as StatsHelper;
 use bd_shutdown::ComponentShutdownTrigger;
@@ -48,6 +50,16 @@ use tokio::sync::watch;
 
 #[cfg(test)]
 pub mod thread_synchronizer;
+
+#[cfg(test)]
+pub struct ZeroBackoff;
+
+#[cfg(test)]
+impl InfiniteBackoff for ZeroBackoff {
+  fn next_backoff(&mut self) -> time::Duration {
+    time::Duration::ZERO
+  }
+}
 
 pub struct TestDownstreamIdProvider {}
 
