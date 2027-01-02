@@ -105,6 +105,13 @@ impl PipelineOutflow for WireOutflow {
     let samples = samples
       .into_iter()
       .filter_map(|sample| {
+        if matches!(sample.metric().value, MetricValue::ExponentialHistogram(_)) {
+          warn_every!(
+            1.minutes(),
+            "native histogram cannot be encoded as StatsD or Carbon"
+          );
+          return None;
+        }
         // TODO(mattklein123): Support wire output for histograms and summaries. Currently we
         // block/eat here as the common output point.
         if matches!(

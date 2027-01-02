@@ -5,6 +5,9 @@
 // LICENSE file or at:
 // https://polyformproject.org/licenses/strict/1.0.0.txt
 
+#[path = "./prom_native.rs"]
+mod native_tests;
+
 use crate::test::integration::{
   FakeHttpUpstream,
   FakeWireUpstream,

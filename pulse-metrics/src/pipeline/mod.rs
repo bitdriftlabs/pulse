@@ -404,7 +404,15 @@ impl MetricPipeline {
     bind_resolver: &Arc<dyn BindResolver>,
   ) -> anyhow::Result<()> {
     for (name, config) in pipeline_config.outflows {
-      Self::add_outflow(factory.as_ref(), scope, state, name.into(), config).await?;
+      Self::add_outflow(
+        factory.as_ref(),
+        scope,
+        state,
+        metric_cache,
+        name.into(),
+        config,
+      )
+      .await?;
     }
     for (name, config) in pipeline_config.processors {
       Self::add_processor(
@@ -487,6 +495,7 @@ impl MetricPipeline {
           self.factory.as_ref(),
           &self.scope,
           &mut new_state,
+          &self.metric_cache,
           name.into(),
           config,
         )
@@ -795,6 +804,7 @@ impl MetricPipeline {
     factory: &dyn ItemFactory,
     scope: &Scope,
     state: &mut PipelineState,
+    metric_cache: &Arc<MetricCache>,
     name: String,
     outflow_config: OutflowConfig,
   ) -> anyhow::Result<()> {
@@ -807,6 +817,7 @@ impl MetricPipeline {
         OutflowFactoryContext {
           name: name.clone(),
           stats,
+          metric_cache: Some(metric_cache.clone()),
           shutdown_trigger_handle: shutdown_trigger.make_handle(),
         },
       )

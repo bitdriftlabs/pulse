@@ -8,4 +8,5 @@
 pub mod carbon;
 pub mod metric;
 pub mod prom;
+pub(crate) mod prom_native;
 pub mod statsd;

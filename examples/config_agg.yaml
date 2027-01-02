@@ -49,6 +49,10 @@ outflows:
     prom_remote_write:
       send_to: "https://aps-workspaces.us-east-1.amazonaws.com/workspaces/foo/api/v1/remote_write"
       batch_max_samples: 200
+      # Explicit per-histogram AMP budgets; lower the bucket cap to reduce metered ingestion.
+      native_histogram_limits:
+        max_populated_buckets: 200
+        max_encoded_sample_bytes: 2048
       auth:
         aws:
           default: {}

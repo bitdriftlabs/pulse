@@ -12,8 +12,11 @@ mod convert_test;
 use crate::protos::metric::{
   CounterType,
   DownstreamId,
+  ExponentialBucket,
+  ExponentialHistogramData,
   HistogramBucket,
   HistogramData,
+  HistogramResetHint,
   Metric,
   MetricId,
   MetricSource,
@@ -24,14 +27,20 @@ use crate::protos::metric::{
   SummaryData,
   TagValue,
 };
-use protobuf::EnumOrUnknown;
+use bd_otlp_metrics::protos::metrics::Exemplar;
+use protobuf::{EnumOrUnknown, Message};
 use pulse_protobuf::protos::pulse::internode::v1::metric::downstream_id::Id_type;
+use pulse_protobuf::protos::pulse::internode::v1::metric::exponential_histogram::{
+  Bucket as NativeBucket,
+  ResetHint,
+};
 use pulse_protobuf::protos::pulse::internode::v1::metric::histogram::Bucket;
 use pulse_protobuf::protos::pulse::internode::v1::metric::metric::Value_type;
 use pulse_protobuf::protos::pulse::internode::v1::metric::summary::Quantile;
 use pulse_protobuf::protos::pulse::internode::v1::metric::{
   BulkTimer,
   DownstreamId as ProtoDownstreamId,
+  ExponentialHistogram,
   Histogram,
   Metric as ProtoMetric,
   MetricId as ProtoMetricId,
@@ -58,6 +67,103 @@ pub enum ParseError {
   MissingMetricSource,
   #[error("metric id field not found")]
   MissingMetricId,
+  #[error("invalid internode exponential histogram")]
+  InvalidExponentialHistogram,
+}
+
+fn exponential_to_proto(histogram: &ExponentialHistogramData) -> ExponentialHistogram {
+  let encode = |buckets: &[ExponentialBucket]| {
+    buckets
+      .iter()
+      .map(|bucket| NativeBucket {
+        index: bucket.index,
+        count: bucket.count,
+        ..Default::default()
+      })
+      .collect()
+  };
+  ExponentialHistogram {
+    scale: histogram.scale,
+    positive: encode(&histogram.positive),
+    negative: encode(&histogram.negative),
+    count: histogram.count,
+    zero_count: histogram.zero_count,
+    zero_threshold: histogram.zero_threshold,
+    sum: histogram.sum,
+    min: histogram.min,
+    max: histogram.max,
+    time_unix_nano: histogram.time_unix_nano,
+    start_time_unix_nano: histogram.start_time_unix_nano,
+    delta: histogram.temporality == CounterType::Delta,
+    stale: histogram.stale,
+    reset_hint: match histogram.reset_hint {
+      HistogramResetHint::Unknown => ResetHint::RESET_HINT_UNKNOWN,
+      HistogramResetHint::Reset => ResetHint::RESET_HINT_YES,
+      HistogramResetHint::NoReset => ResetHint::RESET_HINT_NO,
+    }
+    .into(),
+    exemplars: histogram
+      .exemplars
+      .iter()
+      .map(|exemplar| exemplar.write_to_bytes().unwrap().into())
+      .collect(),
+    ..Default::default()
+  }
+}
+
+fn exponential_from_proto(
+  histogram: ExponentialHistogram,
+) -> Result<ExponentialHistogramData, ParseError> {
+  let decode = |buckets: Vec<NativeBucket>| {
+    buckets
+      .into_iter()
+      .map(|bucket| ExponentialBucket {
+        index: bucket.index,
+        count: bucket.count,
+      })
+      .collect()
+  };
+  if histogram.exemplars.len() > 128 {
+    return Err(ParseError::InvalidExponentialHistogram);
+  }
+  let histogram = ExponentialHistogramData {
+    scale: histogram.scale,
+    positive: decode(histogram.positive),
+    negative: decode(histogram.negative),
+    count: histogram.count,
+    zero_count: histogram.zero_count,
+    zero_threshold: histogram.zero_threshold,
+    sum: histogram.sum,
+    min: histogram.min,
+    max: histogram.max,
+    time_unix_nano: histogram.time_unix_nano,
+    start_time_unix_nano: histogram.start_time_unix_nano,
+    temporality: if histogram.delta {
+      CounterType::Delta
+    } else {
+      CounterType::Absolute
+    },
+    stale: histogram.stale,
+    reset_hint: match histogram
+      .reset_hint
+      .enum_value()
+      .map_err(|_| ParseError::InvalidEnum)?
+    {
+      ResetHint::RESET_HINT_UNKNOWN => HistogramResetHint::Unknown,
+      ResetHint::RESET_HINT_YES => HistogramResetHint::Reset,
+      ResetHint::RESET_HINT_NO => HistogramResetHint::NoReset,
+    },
+    exemplars: histogram
+      .exemplars
+      .into_iter()
+      .map(|bytes| Exemplar::parse_from_tokio_bytes(&bytes))
+      .collect::<Result<_, _>>()
+      .map_err(|_| ParseError::InvalidExponentialHistogram)?,
+  };
+  histogram
+    .validate()
+    .map_err(|_| ParseError::InvalidExponentialHistogram)?;
+  Ok(histogram)
 }
 
 fn metric_type_to_proto_metric_type(t: MetricType) -> ProtoMetricType {
@@ -67,6 +173,7 @@ fn metric_type_to_proto_metric_type(t: MetricType) -> ProtoMetricType {
     MetricType::DeltaGauge => ProtoMetricType::METRIC_TYPE_DELTA_GAUGE,
     MetricType::DirectGauge => ProtoMetricType::METRIC_TYPE_DIRECT_GAUGE,
     MetricType::Gauge => ProtoMetricType::METRIC_TYPE_GAUGE,
+    MetricType::ExponentialHistogram => ProtoMetricType::METRIC_TYPE_EXPONENTIAL_HISTOGRAM,
     MetricType::Histogram => ProtoMetricType::METRIC_TYPE_HISTOGRAM,
     MetricType::Summary => ProtoMetricType::METRIC_TYPE_SUMMARY,
     MetricType::Timer => ProtoMetricType::METRIC_TYPE_TIMER,
@@ -84,6 +191,7 @@ fn proto_metric_type_to_metric_type(
     ProtoMetricType::METRIC_TYPE_DELTA_GAUGE => Ok(MetricType::DeltaGauge),
     ProtoMetricType::METRIC_TYPE_DIRECT_GAUGE => Ok(MetricType::DirectGauge),
     ProtoMetricType::METRIC_TYPE_GAUGE => Ok(MetricType::Gauge),
+    ProtoMetricType::METRIC_TYPE_EXPONENTIAL_HISTOGRAM => Ok(MetricType::ExponentialHistogram),
     ProtoMetricType::METRIC_TYPE_HISTOGRAM => Ok(MetricType::Histogram),
     ProtoMetricType::METRIC_TYPE_SUMMARY => Ok(MetricType::Summary),
     ProtoMetricType::METRIC_TYPE_TIMER => Ok(MetricType::Timer),
@@ -188,6 +296,9 @@ impl From<&ParsedMetric> for ProtoMetric {
       timestamp: m.metric().timestamp,
       value_type: Some(match &m.metric().value {
         MetricValue::Simple(value) => Value_type::SimpleValue(*value),
+        MetricValue::ExponentialHistogram(histogram) => {
+          Value_type::ExponentialHistogram(exponential_to_proto(histogram))
+        },
         MetricValue::Histogram(histogram) => Value_type::Histogram(Histogram {
           buckets: histogram
             .buckets
@@ -266,12 +377,25 @@ pub fn proto_metric_to_parsed_metric(m: ProtoMetric) -> Result<ParsedMetric, Par
     proto_metric_id_to_metric_id,
   )?;
 
+  let value = m.value_type.ok_or(ParseError::UnspecifiedEnum)?;
+  if matches!(value, Value_type::ExponentialHistogram(_))
+    != (id.mtype() == Some(MetricType::ExponentialHistogram))
+  {
+    return Err(ParseError::InvalidExponentialHistogram);
+  }
   Ok(ParsedMetric::new(
     Metric::new(
       id,
       m.sample_rate,
       m.timestamp,
-      match m.value_type.ok_or(ParseError::UnspecifiedEnum)? {
+      match value {
+        Value_type::ExponentialHistogram(histogram) => {
+          let histogram = exponential_from_proto(histogram)?;
+          if histogram.time_unix_nano / 1_000_000_000 != m.timestamp {
+            return Err(ParseError::InvalidExponentialHistogram);
+          }
+          MetricValue::ExponentialHistogram(Box::new(histogram))
+        },
         Value_type::SimpleValue(value) => MetricValue::Simple(value),
         Value_type::Histogram(histogram) => MetricValue::Histogram(HistogramData {
           buckets: histogram

@@ -10,14 +10,31 @@
 use super::*;
 use crate::clients::http::{HttpRemoteWriteError, MockHttpRemoteWriteClient};
 use crate::pipeline::outflow::prom::make_prom_batch_router;
-use crate::protos::metric::DownstreamId;
-use crate::test::{TestDownstreamIdProvider, ZeroBackoff, make_carbon_wire_protocol};
+use crate::protos::metric::{
+  CounterType,
+  DownstreamId,
+  ExponentialBucket,
+  ExponentialHistogramData,
+  HistogramBucket,
+  HistogramData,
+  HistogramResetHint,
+  MetricSource,
+  MetricType,
+  MetricValue,
+};
+use crate::test::{
+  TestDownstreamIdProvider,
+  ZeroBackoff,
+  make_carbon_wire_protocol,
+  make_metric_ex,
+};
 use bd_proto::protos::prometheus::prompb::remote::WriteRequest;
 use bd_server_stats::stats::Collector;
 use bd_shutdown::ComponentShutdownTrigger;
 use bd_time::ToProtoDuration;
 use http::StatusCode;
 use outflow::v1::prom_remote_write::PromRemoteWriteClientConfig;
+use outflow::v1::prom_remote_write::prom_remote_write_client_config::NativeHistogramLimits;
 use outflow::v1::queue_policy::QueuePolicy;
 use prom_remote_write::prom_remote_write_server_config::ParseConfig;
 use protobuf::Message;
@@ -32,7 +49,17 @@ async fn setup_test(
   client: MockHttpRemoteWriteClient,
   backoff: BackoffFactory,
 ) -> (Arc<HttpRemoteWriteOutflow>, ComponentShutdownTrigger) {
+  setup_test_with_histogram_limits(client, backoff, None).await
+}
+
+async fn setup_test_with_histogram_limits(
+  client: MockHttpRemoteWriteClient,
+  backoff: BackoffFactory,
+  limits: Option<NativeHistogramLimits>,
+) -> (Arc<HttpRemoteWriteOutflow>, ComponentShutdownTrigger) {
+  let batch_max_samples = if limits.is_some() { 4 } else { 5 };
   let config = PromRemoteWriteClientConfig {
+    native_histogram_limits: limits.into(),
     max_in_flight: Some(1),
     send_to: "http://localhost/api/v1/prom/write".into(),
     request_timeout: 10.seconds().into_proto(),
@@ -42,7 +69,7 @@ async fn setup_test(
       ..Default::default()
     })
     .into(),
-    batch_max_samples: Some(5),
+    batch_max_samples: Some(batch_max_samples),
     metadata_only: false,
     auth: None.into(),
     ..Default::default()
@@ -51,8 +78,13 @@ async fn setup_test(
   let scope = Collector::default().scope("stats");
   let outflow_stats = OutflowStats::new(&scope, "test");
   let shutdown_trigger = ComponentShutdownTrigger::default();
-  let batch_router =
-    make_prom_batch_router(&config, &outflow_stats, shutdown_trigger.make_shutdown());
+  let batch_router = make_prom_batch_router(
+    &config,
+    &outflow_stats,
+    None,
+    shutdown_trigger.make_shutdown(),
+  )
+  .unwrap();
 
   let outflow = HttpRemoteWriteOutflow::new_with_client_and_backoff(
     RetryPolicy::default(),
@@ -268,4 +300,136 @@ async fn prom_remote_write_outflow_does_not_schedule_retry_past_deadline() {
   drop(permit);
   drop(outflow);
   shutdown_trigger.shutdown().await;
+}
+
+#[tokio::test]
+async fn amp_native_remote_write_batch_keeps_classic_and_enforces_limits() {
+  let mut client = MockHttpRemoteWriteClient::new();
+  let (tx, mut rx) = mpsc::channel(1);
+  client
+    .expect_send_write_request()
+    .times(1)
+    .returning(move |body, _| {
+      let request = decode_body(&body).unwrap();
+      let find_series = |name: &str| {
+        request.timeseries.iter().find(|series| {
+          series
+            .labels
+            .iter()
+            .any(|label| &*label.name == "__name__" && &*label.value == name)
+        })
+      };
+      let native = find_series("latency").unwrap();
+      assert_eq!(native.samples, []);
+      assert_eq!(
+        native
+          .histograms
+          .iter()
+          .map(|point| point.timestamp)
+          .collect::<Vec<_>>(),
+        [1000, 1900]
+      );
+      for point in &native.histograms {
+        assert!(point.schema < 8);
+        assert!(point.positive_deltas.len() <= 200);
+        assert!(point.compute_size() <= 2048);
+        assert_eq!(point.count_int(), 300);
+      }
+      assert_eq!(find_series("latency_bucket").unwrap().histograms, []);
+      assert!(find_series("latency_count").is_some());
+      assert!(find_series("latency_sum").is_some());
+      assert!(find_series("too_wide").is_none());
+      tx.try_send(()).unwrap();
+      Ok(())
+    });
+  let (outflow, shutdown) = setup_test_with_histogram_limits(
+    client,
+    Arc::new(|| Box::new(ZeroBackoff)),
+    Some(NativeHistogramLimits {
+      max_populated_buckets: Some(200),
+      max_encoded_sample_bytes: Some(2048),
+      ..Default::default()
+    }),
+  )
+  .await;
+  let sample = |name, data: ExponentialHistogramData| {
+    make_metric_ex(
+      name,
+      &[],
+      data.time_unix_nano / 1_000_000_000,
+      Some(MetricType::ExponentialHistogram),
+      None,
+      MetricValue::ExponentialHistogram(Box::new(data)),
+      MetricSource::Otlp,
+      DownstreamId::LocalOrigin,
+      None,
+    )
+  };
+  let data = ExponentialHistogramData {
+    scale: 8,
+    positive: (0 .. 300)
+      .map(|index| ExponentialBucket { index, count: 1 })
+      .collect(),
+    negative: vec![],
+    count: 300,
+    zero_count: 0,
+    zero_threshold: 0.0,
+    sum: Some(400.0),
+    min: None,
+    max: None,
+    time_unix_nano: 1_900_000_000,
+    start_time_unix_nano: None,
+    temporality: CounterType::Absolute,
+    stale: false,
+    reset_hint: HistogramResetHint::Unknown,
+    exemplars: vec![],
+  };
+  let classic = make_metric_ex(
+    "latency",
+    &[],
+    1,
+    Some(MetricType::Histogram),
+    None,
+    MetricValue::Histogram(HistogramData {
+      buckets: vec![HistogramBucket {
+        le: 1.0,
+        count: 2.0,
+      }],
+      sample_count: 3.0,
+      sample_sum: 4.0,
+    }),
+    MetricSource::Otlp,
+    DownstreamId::LocalOrigin,
+    None,
+  );
+  let wide = (-65 .. 50)
+    .map(|index| ExponentialBucket { index, count: 1 })
+    .collect::<Vec<_>>();
+  outflow
+    .recv_samples(vec![
+      sample("latency", data.clone()),
+      sample(
+        "latency",
+        ExponentialHistogramData {
+          time_unix_nano: 1_000_000_000,
+          ..data.clone()
+        },
+      ),
+      sample(
+        "too_wide",
+        ExponentialHistogramData {
+          scale: -4,
+          positive: wide.clone(),
+          negative: wide,
+          count: 230,
+          ..data
+        },
+      ),
+      classic,
+      generate_samples(1).pop().unwrap(),
+    ])
+    .await;
+  timeout(10.std_seconds(), rx.recv()).await.unwrap().unwrap();
+  drop(outflow);
+  shutdown.shutdown().await;
 }

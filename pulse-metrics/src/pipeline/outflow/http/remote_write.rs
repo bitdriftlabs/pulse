@@ -26,6 +26,7 @@ use crate::pipeline::outflow::http::retry_offload::maybe_queue_for_retry;
 use crate::pipeline::outflow::{OutflowFactoryContext, OutflowStats, PipelineOutflow};
 use crate::pipeline::time::{RealTimeProvider, TimeProvider};
 use crate::protos::metric::ParsedMetric;
+use crate::protos::prom::RemoteWriteSample;
 use async_trait::async_trait;
 use bd_backoff::{ExponentialBackoffBuilder, SystemClock};
 use bd_log_util::warn_every;
@@ -35,6 +36,7 @@ use bd_shutdown::{ComponentShutdown, ComponentStatus};
 use bd_time::{ProtoDurationExt, TimeDurationExt};
 use bytes::Bytes;
 use http::HeaderMap;
+use itertools::Either;
 use prometheus::{Histogram, IntCounter, IntGauge};
 use protobuf::MessageField;
 use protobuf::well_known_types::duration::Duration;
@@ -478,7 +480,7 @@ impl HttpRemoteWriteOutflow {
 #[async_trait]
 impl PipelineOutflow for HttpRemoteWriteOutflow {
   async fn recv_samples(&self, samples: Vec<ParsedMetric>) {
-    self.batch_router.send(samples);
+    self.batch_router.send(BatchSubmission::Parsed(samples));
   }
 }
 
@@ -486,10 +488,26 @@ impl PipelineOutflow for HttpRemoteWriteOutflow {
 // BatchRouter
 //
 
+pub enum BatchSubmission {
+  Parsed(Vec<ParsedMetric>),
+  Prepared(Vec<RemoteWriteSample>),
+}
+
+impl BatchSubmission {
+  pub(in crate::pipeline::outflow) fn into_samples(
+    self,
+  ) -> impl Iterator<Item = RemoteWriteSample> {
+    match self {
+      Self::Parsed(samples) => Either::Left(samples.into_iter().map(RemoteWriteSample::Parsed)),
+      Self::Prepared(samples) => Either::Right(samples.into_iter()),
+    }
+  }
+}
+
 // Wraps potentially routing batches differently.
 #[async_trait]
 pub trait BatchRouter: Send + Sync {
-  fn send(&self, samples: Vec<ParsedMetric>);
+  fn send(&self, samples: BatchSubmission);
   async fn next_batch_set(&self, max_items: Option<usize>) -> Option<Vec<HttpBatch>>;
 }
 
@@ -499,7 +517,7 @@ pub trait BatchRouter: Send + Sync {
 
 // Default router which just forwards on.
 pub struct DefaultBatchRouter {
-  builder: Arc<BatchBuilder<ParsedMetric, HttpBatch>>,
+  builder: Arc<BatchBuilder<RemoteWriteSample, HttpBatch>>,
 }
 
 impl DefaultBatchRouter {
@@ -510,7 +528,7 @@ impl DefaultBatchRouter {
     scope: &Scope,
     shutdown: ComponentShutdown,
     extra_headers: Option<Arc<HeaderMap>>,
-    finisher: Arc<dyn Fn(Vec<ParsedMetric>) -> Bytes + Send + Sync>,
+    finisher: Arc<dyn Fn(Vec<RemoteWriteSample>) -> Bytes + Send + Sync>,
   ) -> Self {
     Self {
       builder: Self::make_batch_builder(
@@ -533,8 +551,8 @@ impl DefaultBatchRouter {
     scope: &Scope,
     shutdown: ComponentShutdown,
     extra_headers: Option<Arc<HeaderMap>>,
-    finisher: Arc<dyn Fn(Vec<ParsedMetric>) -> Bytes + Send + Sync>,
-  ) -> Arc<BatchBuilder<ParsedMetric, HttpBatch>> {
+    finisher: Arc<dyn Fn(Vec<RemoteWriteSample>) -> Bytes + Send + Sync>,
+  ) -> Arc<BatchBuilder<RemoteWriteSample, HttpBatch>> {
     let batch_max_samples: usize = batch_max_samples
       .unwrap_or(DEFAULT_BATCH_MAX_SAMPLES)
       .try_into()
@@ -558,8 +576,8 @@ impl DefaultBatchRouter {
 
 #[async_trait]
 impl BatchRouter for DefaultBatchRouter {
-  fn send(&self, samples: Vec<ParsedMetric>) {
-    self.builder.send(samples.into_iter());
+  fn send(&self, samples: BatchSubmission) {
+    self.builder.send(samples.into_samples());
   }
 
   async fn next_batch_set(&self, max_items: Option<usize>) -> Option<Vec<HttpBatch>> {
@@ -574,11 +592,11 @@ impl BatchRouter for DefaultBatchRouter {
 // Metric batches that will be written to Prometheus remote write endpoints.
 pub enum HttpBatch {
   Building {
-    samples: Vec<ParsedMetric>,
+    samples: Vec<RemoteWriteSample>,
     max_samples: usize,
     max_size: Option<usize>,
     extra_headers: Option<Arc<HeaderMap>>,
-    finisher: Arc<dyn Fn(Vec<ParsedMetric>) -> Bytes + Send + Sync>,
+    finisher: Arc<dyn Fn(Vec<RemoteWriteSample>) -> Bytes + Send + Sync>,
   },
   Complete {
     compressed_write_requests: Vec<Bytes>,
@@ -592,7 +610,7 @@ impl HttpBatch {
     max_samples: usize,
     max_size: Option<usize>,
     extra_headers: Option<Arc<HeaderMap>>,
-    finisher: Arc<dyn Fn(Vec<ParsedMetric>) -> Bytes + Send + Sync>,
+    finisher: Arc<dyn Fn(Vec<RemoteWriteSample>) -> Bytes + Send + Sync>,
   ) -> Self {
     Self::Building {
       samples: Vec::with_capacity(max_samples),
@@ -604,8 +622,8 @@ impl HttpBatch {
   }
 
   fn maybe_split_requests(
-    finisher: &(dyn Fn(Vec<ParsedMetric>) -> Bytes + Send + Sync),
-    samples: Vec<ParsedMetric>,
+    finisher: &(dyn Fn(Vec<RemoteWriteSample>) -> Bytes + Send + Sync),
+    samples: Vec<RemoteWriteSample>,
     max_size: Option<usize>,
   ) -> (Vec<Bytes>, usize) {
     // If max_size is set, we may need to split the request. To do this, we clone the samples
@@ -636,8 +654,8 @@ impl HttpBatch {
   }
 }
 
-impl Batch<ParsedMetric> for HttpBatch {
-  fn push(&mut self, items: impl Iterator<Item = ParsedMetric>) -> Option<usize> {
+impl Batch<RemoteWriteSample> for HttpBatch {
+  fn push(&mut self, items: impl Iterator<Item = RemoteWriteSample>) -> Option<usize> {
     let (samples, max_samples) = match self {
       Self::Building {
         samples,
@@ -671,7 +689,7 @@ impl Batch<ParsedMetric> for HttpBatch {
       Self::Complete { .. } => unreachable!(),
     };
 
-    let received_at = samples.iter().map(ParsedMetric::received_at).collect();
+    let received_at = samples.iter().map(RemoteWriteSample::received_at).collect();
     let (compressed_write_requests, size) =
       Self::maybe_split_requests(finisher.as_ref(), samples, max_size);
     *self = Self::Complete {

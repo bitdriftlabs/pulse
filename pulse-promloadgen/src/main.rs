@@ -66,6 +66,7 @@ pub async fn main() {
     OutflowFactoryContext {
       name: "generator".to_owned(),
       stats: outflow_stats,
+      metric_cache: None,
       shutdown_trigger_handle: shutdown_trigger.make_handle(),
     },
   )

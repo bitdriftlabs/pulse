@@ -167,3 +167,72 @@ fn parsed_metric_roundtrip_metric(metric: ArbitraryMetric) -> anyhow::Result<()>
     Err(anyhow::anyhow!("m = {m:?}, m2 = {m2:?}"))
   }
 }
+
+#[test]
+fn native_histogram_keeps_precision_and_identity() {
+  let time = 1_234_567_890;
+  let data = ExponentialHistogramData {
+    scale: 5,
+    positive: vec![ExponentialBucket {
+      index: -1,
+      count: (1 << 53) + 1,
+    }],
+    negative: vec![],
+    count: (1 << 53) + 1,
+    zero_count: 0,
+    zero_threshold: 0.0,
+    sum: None,
+    min: Some(0.99),
+    max: Some(1.0),
+    time_unix_nano: time,
+    start_time_unix_nano: Some(1_000_000_000),
+    temporality: CounterType::Delta,
+    stale: false,
+    reset_hint: HistogramResetHint::NoReset,
+    exemplars: vec![],
+  };
+  let id = MetricId::new(
+    "latency".into(),
+    Some(MetricType::ExponentialHistogram),
+    vec![],
+    false,
+  )
+  .unwrap();
+  let classic =
+    MetricId::new("latency".into(), Some(MetricType::Histogram), vec![], false).unwrap();
+  assert_ne!(id, classic);
+  let original = ParsedMetric::new(
+    Metric::new(
+      id,
+      None,
+      1,
+      MetricValue::ExponentialHistogram(Box::new(data)),
+    ),
+    MetricSource::Otlp,
+    Instant::now(),
+    DownstreamId::InflowProvided("publisher".into()),
+  );
+  let wire = ProtoMetric::from(&original);
+  let decoded = proto_metric_to_parsed_metric(
+    ProtoMetric::parse_from_bytes(&wire.write_to_bytes().unwrap()).unwrap(),
+  )
+  .unwrap();
+  assert_eq!(decoded, original);
+  assert_eq!(
+    decoded
+      .metric()
+      .to_datetime()
+      .unwrap()
+      .unix_timestamp_nanos(),
+    i128::from(time)
+  );
+  let mut bad = wire;
+  let Some(Value_type::ExponentialHistogram(histogram)) = &mut bad.value_type else {
+    panic!()
+  };
+  histogram.positive[0].count = 1;
+  assert!(matches!(
+    proto_metric_to_parsed_metric(bad),
+    Err(ParseError::InvalidExponentialHistogram)
+  ));
+}

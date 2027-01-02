@@ -8,7 +8,7 @@
 use super::http::remote_write::{BatchRouter, DefaultBatchRouter, HttpRemoteWriteOutflow};
 use super::{OutflowFactoryContext, OutflowStats};
 use crate::protos::metric::{CounterType, MetricType, ParsedMetric};
-use crate::protos::prom::prom_name;
+use crate::protos::prom::{RemoteWriteSample, prom_name};
 use bd_otlp_metrics::protos::common::any_value::Value;
 use bd_otlp_metrics::protos::common::{AnyValue, KeyValue};
 use bd_otlp_metrics::protos::metrics::metric::Data;
@@ -26,6 +26,7 @@ use bd_otlp_metrics::protos::metrics::{
   number_data_point,
 };
 use bd_otlp_metrics::{
+  Metric as ModelMetric,
   MetricId as SharedMetricId,
   OtlpCompression as SharedOtlpCompression,
   TagValue as SharedTagValue,
@@ -49,8 +50,16 @@ pub fn make_otlp_batch_router(
 ) -> Arc<dyn BatchRouter> {
   let compression = config.compression.enum_value_or_default();
   let convert_names_to_prom = config.convert_names_to_prometheus;
-  let finisher =
-    Arc::new(move |samples| finish_otlp_batch(samples, compression, convert_names_to_prom));
+  let finisher = Arc::new(move |samples: Vec<RemoteWriteSample>| {
+    encode_otlp_batch(
+      samples.into_iter().map(|sample| match sample {
+        RemoteWriteSample::Parsed(sample) => sample,
+        RemoteWriteSample::Native(_) => unreachable!("prepared Prometheus sample in OTLP batch"),
+      }),
+      compression,
+      convert_names_to_prom,
+    )
+  });
 
   Arc::new(DefaultBatchRouter::new(
     config.batch_max_samples,
@@ -267,28 +276,35 @@ pub fn finish_otlp_batch(
   compression: OtlpCompression,
   convert_names_to_prom: bool,
 ) -> Bytes {
+  encode_otlp_batch(samples, compression, convert_names_to_prom)
+}
+
+fn encode_otlp_batch(
+  samples: impl IntoIterator<Item = ParsedMetric>,
+  compression: OtlpCompression,
+  convert_names_to_prom: bool,
+) -> Bytes {
   let metrics = samples
     .into_iter()
     .map(|sample| {
-      let mut metric = sample.metric().clone();
-      let (name, metric_type, tags) = metric.get_id().clone().into_parts();
+      let (metric, source) = sample.into_metric();
+      let (id, sample_rate, timestamp, value) = metric.into_parts();
+      let (name, metric_type, tags) = id.into_parts();
       let tags = tags
         .into_iter()
         .map(|tag| SharedTagValue {
-          tag: prom_name(&tag.tag, b'_', convert_names_to_prom, sample.source()),
+          tag: prom_name(&tag.tag, b'_', convert_names_to_prom, &source),
           value: tag.value,
         })
         .collect();
-      metric.set_id(
-        SharedMetricId::new(
-          prom_name(&name, b':', convert_names_to_prom, sample.source()),
-          metric_type,
-          tags,
-          true,
-        )
-        .expect("Pulse metric IDs have already been length validated"),
-      );
-      metric
+      let id = SharedMetricId::new(
+        prom_name(&name, b':', convert_names_to_prom, &source),
+        metric_type,
+        tags,
+        true,
+      )
+      .expect("Pulse metric IDs have already been length validated");
+      ModelMetric::new(id, sample_rate, timestamp, value)
     })
     .collect();
   encode_otlp_metrics(

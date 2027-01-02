@@ -196,6 +196,7 @@ impl Target for EditableMetricVrlTarget<'_> {
               Some(MetricType::Counter(_)) => "counter",
               Some(MetricType::DeltaGauge | MetricType::DirectGauge | MetricType::Gauge) => "gauge",
               Some(MetricType::Histogram) => "histogram",
+              Some(MetricType::ExponentialHistogram) => "exponential_histogram",
               Some(MetricType::Summary) => "summary",
               Some(MetricType::Timer | MetricType::BulkTimer) => "timer",
             }

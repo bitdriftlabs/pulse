@@ -8,6 +8,7 @@
 use self::wire::{WireOutflow, WireOutflowClient};
 use crate::clients::client::ConnectTo;
 use crate::clients::client_pool;
+use crate::pipeline::metric_cache::MetricCache;
 use crate::protos::metric::ParsedMetric;
 use anyhow::bail;
 use async_trait::async_trait;
@@ -105,6 +106,8 @@ pub type DynamicPipelineOutflow = Arc<dyn PipelineOutflow + Send + Sync + 'stati
 pub struct OutflowFactoryContext {
   pub name: String,
   pub stats: OutflowStats,
+  // Standalone outflows have no pipeline cache.
+  pub metric_cache: Option<Arc<MetricCache>>,
   pub shutdown_trigger_handle: ComponentShutdownTriggerHandle,
 }
 

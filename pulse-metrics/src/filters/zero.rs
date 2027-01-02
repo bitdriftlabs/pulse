@@ -36,6 +36,10 @@ impl MetricFilter for ZeroFilter {
     last_value: &Option<MetricValue>,
     last_value_type: Option<MetricType>,
   ) -> super::filter::MetricFilterDecision {
+    // A native count alone does not reveal a reset, a changed distribution, or a stale point.
+    if matches!(metric.metric().value, MetricValue::ExponentialHistogram(_)) {
+      return MetricFilterDecision::NotCovered;
+    }
     let Some(last_value) = last_value else {
       return MetricFilterDecision::Initializing;
     };

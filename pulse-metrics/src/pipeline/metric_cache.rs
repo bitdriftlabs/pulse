@@ -203,6 +203,7 @@ impl MetricKey {
       Some(MetricType::Summary) => 7,
       Some(MetricType::Timer) => 8,
       Some(MetricType::BulkTimer) => 9,
+      Some(MetricType::ExponentialHistogram) => 10,
     }
   }
 
@@ -218,6 +219,7 @@ impl MetricKey {
       7 => Some(MetricType::Summary),
       8 => Some(MetricType::Timer),
       9 => Some(MetricType::BulkTimer),
+      10 => Some(MetricType::ExponentialHistogram),
       _ => unreachable!(),
     }
   }
@@ -420,14 +422,18 @@ impl MetricCache {
   }
 
   pub fn get(self: &Arc<Self>, metric: &Metric, received_at: Instant) -> CachedMetric {
+    self.get_by_id(metric.get_id(), received_at)
+  }
+
+  pub(crate) fn get_by_id(&self, id: &MetricId, received_at: Instant) -> CachedMetric {
     // TODO(mattklein123): Make this configurable.
     const MAX_AGE: Duration = Duration::from_hours(1);
 
     // First, try to get the metric without obtaining a write lock.
-    if let Some(cached_metric) = self.cache.get(metric.get_id())
+    if let Some(cached_metric) = self.cache.get(id)
       && received_at - cached_metric.value().last_seen < MAX_AGE
     {
-      log::trace!("returning cached metric: {}", metric.get_id());
+      log::trace!("returning cached metric: {id}");
       return CachedMetric::Loaded(
         cached_metric.key().clone(),
         cached_metric.value().state_slots.clone(),
@@ -455,7 +461,7 @@ impl MetricCache {
     // TODO(mattklein123): We can avoid both the Arc::new() as well as the MetricKey construction
     // in the case where the key already exists and we are refreshing it.
     let result = self.cache.get_or_insert_map(
-      Arc::new(MetricKey::new(metric.get_id())),
+      Arc::new(MetricKey::new(id)),
       || CachedMetricState {
         last_seen: received_at,
         state_slots: Arc::new(StateSlots::new(
@@ -463,15 +469,12 @@ impl MetricCache {
         )),
       },
       |key, value| {
-        log::debug!(
-          "updating last seen and returning cached metric: {}",
-          metric.get_id()
-        );
+        log::debug!("updating last seen and returning cached metric: {id}");
         value.last_seen = received_at;
         CachedMetric::Loaded(key.clone(), value.state_slots.clone())
       },
       |key, value| {
-        log::debug!("creating new cached metric: {}", metric.get_id());
+        log::debug!("creating new cached metric: {id}");
         CachedMetric::Loaded(key.clone(), value.state_slots.clone())
       },
       |_, value| received_at - value.last_seen >= MAX_AGE,

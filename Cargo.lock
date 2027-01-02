@@ -171,7 +171,7 @@ version = "1.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "76a5cf9d05ffa9c878c447b33b069605e890ebcd36d2761f86367873c2ecaa7f"
 dependencies = [
- "windows-sys 0.101.0",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -182,7 +182,7 @@ checksum = "2c2d00c1b2d84cef823d89d4da02ad8ff1e76c969e029da990b40f16dc834221"
 dependencies = [
  "anstyle",
  "once_cell_polyfill",
- "windows-sys 0.101.0",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -858,7 +858,7 @@ checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
 [[package]]
 name = "bd-backoff"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "bd-workspace-hack",
  "rand 0.10.5",
@@ -869,7 +869,7 @@ dependencies = [
 [[package]]
 name = "bd-bonjson"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "ahash",
  "bd-workspace-hack",
@@ -882,7 +882,7 @@ dependencies = [
 [[package]]
 name = "bd-client-common"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -911,7 +911,7 @@ dependencies = [
 [[package]]
 name = "bd-client-stats-store"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -929,7 +929,7 @@ dependencies = [
 [[package]]
 name = "bd-error-reporter"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "anyhow",
  "bd-client-common",
@@ -946,7 +946,7 @@ dependencies = [
 [[package]]
 name = "bd-events"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "anyhow",
  "bd-runtime",
@@ -959,7 +959,7 @@ dependencies = [
 [[package]]
 name = "bd-grpc"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "anyhow",
  "assert_matches",
@@ -1002,7 +1002,7 @@ dependencies = [
 [[package]]
 name = "bd-grpc-codec"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "bd-stats-common",
  "bd-workspace-hack",
@@ -1016,7 +1016,7 @@ dependencies = [
 [[package]]
 name = "bd-key-value"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -1032,7 +1032,7 @@ dependencies = [
 [[package]]
 name = "bd-log"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "anyhow",
  "bd-workspace-hack",
@@ -1051,7 +1051,7 @@ dependencies = [
 [[package]]
 name = "bd-log-matcher"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "ahash",
  "anyhow",
@@ -1069,7 +1069,7 @@ dependencies = [
 [[package]]
 name = "bd-log-metadata"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "anyhow",
  "bd-log-primitives",
@@ -1080,7 +1080,7 @@ dependencies = [
 [[package]]
 name = "bd-log-primitives"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "ahash",
  "anyhow",
@@ -1098,7 +1098,7 @@ dependencies = [
 [[package]]
 name = "bd-log-util"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "bd-workspace-hack",
  "log",
@@ -1110,7 +1110,7 @@ dependencies = [
 [[package]]
 name = "bd-macros"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "bd-macros-impl",
  "bd-workspace-hack",
@@ -1122,7 +1122,7 @@ dependencies = [
 [[package]]
 name = "bd-macros-impl"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "bd-workspace-hack",
  "proc-macro2",
@@ -1133,7 +1133,7 @@ dependencies = [
 [[package]]
 name = "bd-metadata"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "anyhow",
  "bd-workspace-hack",
@@ -1142,7 +1142,7 @@ dependencies = [
 [[package]]
 name = "bd-otlp-metrics"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1169,7 +1169,7 @@ dependencies = [
 [[package]]
 name = "bd-panic"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "bd-workspace-hack",
  "color-backtrace",
@@ -1180,7 +1180,7 @@ dependencies = [
 [[package]]
 name = "bd-pgv"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "bd-workspace-hack",
  "log",
@@ -1193,7 +1193,7 @@ dependencies = [
 [[package]]
 name = "bd-proto"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "bd-pgv",
  "bd-workspace-hack",
@@ -1206,7 +1206,7 @@ dependencies = [
 [[package]]
 name = "bd-proto-util"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "ahash",
  "anyhow",
@@ -1227,7 +1227,7 @@ dependencies = [
 [[package]]
 name = "bd-resource-utilization"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "anyhow",
  "bd-client-common",
@@ -1244,7 +1244,7 @@ dependencies = [
 [[package]]
 name = "bd-runtime"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1263,7 +1263,7 @@ dependencies = [
 [[package]]
 name = "bd-runtime-config"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "async-trait",
  "bd-server-stats",
@@ -1284,7 +1284,7 @@ dependencies = [
 [[package]]
 name = "bd-server-stats"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "anyhow",
  "bd-stats-common",
@@ -1304,7 +1304,7 @@ dependencies = [
 [[package]]
 name = "bd-session-replay"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "anyhow",
  "bd-client-common",
@@ -1326,7 +1326,7 @@ dependencies = [
 [[package]]
 name = "bd-shutdown"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "bd-workspace-hack",
  "log",
@@ -1336,7 +1336,7 @@ dependencies = [
 [[package]]
 name = "bd-state"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "ahash",
  "anyhow",
@@ -1359,7 +1359,7 @@ dependencies = [
 [[package]]
 name = "bd-stats-common"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "anyhow",
  "bd-workspace-hack",
@@ -1369,7 +1369,7 @@ dependencies = [
 [[package]]
 name = "bd-test-helpers"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "anyhow",
  "assert_matches",
@@ -1419,7 +1419,7 @@ dependencies = [
 [[package]]
 name = "bd-time"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "async-trait",
  "bd-workspace-hack",
@@ -1433,7 +1433,7 @@ dependencies = [
 [[package]]
 name = "bd-tls"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "bd-workspace-hack",
  "rustls",
@@ -1442,7 +1442,7 @@ dependencies = [
 [[package]]
 name = "bd-versioned-kv"
 version = "1.0.0"
-source = "git+https://github.com/bitdriftlabs/shared-core.git#99d3d9854c3788b4d4d31ead40ae05872747b1ff"
+source = "git+https://github.com/bitdriftlabs/shared-core.git#be920612b970a4cd2d4028ad56bc31497e9b460d"
 dependencies = [
  "ahash",
  "anyhow",
@@ -2562,7 +2562,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -4155,7 +4155,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -5414,7 +5414,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -5929,7 +5929,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.101.0",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -5988,7 +5988,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -6437,7 +6437,7 @@ version = "0.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c1c97747dbf44bb1ca44a561ece23508e99cb592e862f22222dcf42f51d1e451"
 dependencies = [
- "heck 0.5.0",
+ "heck 0.4.1",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -6456,7 +6456,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6c82ecb6d3ec0fdcb95f7888314ae961077031c05fb6977ed0f27dab5433f17b"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -6475,7 +6475,7 @@ dependencies = [
  "cfg-if",
  "libc",
  "psm",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -6632,7 +6632,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix 1.1.7",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -6641,7 +6641,7 @@ version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d8c27177b12a6399ffc08b98f76f7c9a1f4fe9fc967c784c5a071fa8d93cf7e1"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -7613,7 +7613,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
